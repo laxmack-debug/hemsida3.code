@@ -3464,6 +3464,10 @@
   var pageLinks=Array.prototype.slice.call(document.querySelectorAll('.nav a'));
   function showPageFromHash(){
     var id=decodeURIComponent(window.location.hash.slice(1));
+    if(id==='fardigritade'){
+      id='startsida';
+      window.location.hash=id;
+    }
     var page=pageSections.find(function(section){ return section.id===id; })||document.getElementById('startsida');
     pageSections.forEach(function(section){
       section.hidden=section!==page && !(page.id==='startsida' && section.id==='lada');
@@ -3480,6 +3484,28 @@
   window.navigateToPage=navigateToPage;
   window.addEventListener('hashchange',showPageFromHash);
   showPageFromHash();
+
+  var specialDrawingChoices=document.getElementById('special-drawing-choices');
+  var specialDrawingResults=document.getElementById('special-drawing-results');
+  var specialDrawingCategory=document.getElementById('special-drawing-category');
+  var specialDrawingEmpty=document.getElementById('special-drawing-empty');
+  var selectedSpecialCategory='reflex';
+  document.querySelectorAll('[data-special-category]').forEach(function(button){
+    button.addEventListener('click',function(){
+      selectedSpecialCategory=button.getAttribute('data-special-category');
+      specialDrawingCategory.textContent=selectedSpecialCategory==='mid'?'Middlåda':'Baslåda';
+      specialDrawingEmpty.textContent=selectedSpecialCategory==='mid'
+        ?'Inga färdigritade middlådor finns här ännu.'
+        :'Inga färdigritade baslådor finns här ännu.';
+      specialDrawingChoices.hidden=true;
+      specialDrawingResults.hidden=false;
+    });
+  });
+  document.getElementById('special-drawing-back').addEventListener('click',function(){
+    specialDrawingResults.hidden=true;
+    specialDrawingChoices.hidden=false;
+    document.querySelector('[data-special-category="'+selectedSpecialCategory+'"]').focus();
+  });
 
   /* Såglistan visas bara för teamets mejladresser efter inloggning. */
   var ownerEmails=['vxoaudioserviceuf@gmail.com','da.dzanic09@gmail.com'];

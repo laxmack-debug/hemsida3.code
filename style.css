@@ -43,12 +43,13 @@ a{color:inherit}
 .nav{display:flex;gap:1.4rem}
 .nav a{text-decoration:none;font-weight:500}
 .nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.nav-disabled{color:var(--muted);opacity:.5;cursor:not-allowed}
 .top .btn{white-space:nowrap}
 @media (max-width:480px){.brand{font-size:1.2rem}.top-in{gap:.7rem}.btn-sm{padding:.4rem .8rem}}
 @media (max-width:760px){
   .top-in{flex-wrap:wrap;gap:.45rem .8rem;padding-block:.5rem}
   .nav{order:3;flex:0 0 100%;justify-content:center;flex-wrap:wrap;gap:.25rem .9rem}
-  .nav a{font-size:.9rem}
+  .nav a,.nav-disabled{font-size:.9rem}
 }
 
 /* Knappar */
@@ -103,6 +104,12 @@ h3{font:600 1.25rem/1.25 var(--fb)}
 /* Sektioner */
 .section{padding-block:clamp(2.5rem,7vw,5rem);border-top:2px solid var(--line)}
 .section-intro{margin:.7rem 0 2rem;max-width:52ch;color:var(--muted)}
+.special-drawing-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:760px}
+.special-drawing-choice{min-height:9rem;font:700 2.2rem/1.1 var(--fd)}
+.special-drawing-results-head{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.special-drawing-results-head h3{margin:0;font:600 1.8rem/1.1 var(--fd)}
+.special-drawing-empty{margin:0;color:var(--muted)}
+@media (max-width:680px){.special-drawing-choices{grid-template-columns:minmax(0,1fr)}.special-drawing-choice{min-height:6rem}}
 
 /* Tjänstväljare */
 .pick{display:grid;gap:1.5rem}
