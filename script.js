@@ -377,28 +377,12 @@
     }
     if(po){
       var A=S.area*100;
-      var availVol=r.gross-r.disp;
       var portCount=under?S.n:1;
+      r.dividerVol=under?(portCount-1)*t*r.Hi*r.Di/1e6:0;
+      var availVol=r.gross-r.disp-r.dividerVol;
       if(under){
         var portGaps=(portCount-1)*t;
         r.sh=A/Math.max(1,r.Wi-portGaps); r.pvArea=r.Wi*(r.sh+t);
-      }
-      else { r.sw=A/r.Hi; r.pvArea=(r.sw+t)*r.Hi; }
-      var sol=solvePort(A,S.fb,r.gross);
-      if(sol.ok){
-        r.len=sol.L; r.net=availVol-r.pvArea*sol.L/1e6;
-        r.maxStraight=Math.max(0,r.Di-(under?r.sh:r.sw));
-        r.straightLen=Math.min(r.len,r.maxStraight);
-        r.turnLen=Math.max(0,r.len-r.straightLen);
-        r.turnMax=under?Math.max(0,r.Hi-r.sh-t):Math.max(0,r.Wi-r.sw-t);
-        r.turnName=under?'uppåt':(S.portSide==='left'?'åt höger':'åt vänster');
-        r.route=r.turnLen>5?'Viker '+r.turnName:'Rak port';
-      }
-      else {
-        r.tooShort=true;
-        r.len=null; r.net=null;
-      }
-      if(under){
         r.slot={x0:-r.Wi/2,x1:r.Wi/2,y0:t,y1:t+r.sh};
         yb=2*t+r.sh;
         r.slots=[]; r.dividerX=[];
@@ -416,13 +400,30 @@
         } else {
           r.slots.push(r.slot);
         }
-      } else if(S.portSide==='left'){
-        r.slot={x0:-S.W/2+t,x1:-S.W/2+t+r.sw,y0:t,y1:S.H-t};
-        xl=r.slot.x1+t;
-        r.slots=[r.slot]; r.dividerX=[];
-      } else {
-        r.slot={x0:S.W/2-t-r.sw,x1:S.W/2-t,y0:t,y1:S.H-t};
-        xr=r.slot.x0-t;
+      }
+      else { r.sw=A/r.Hi; r.pvArea=(r.sw+t)*r.Hi; }
+      var sol=solvePort(under?A/portCount:A,S.fb,under?(r.gross-r.dividerVol)/portCount:r.gross);
+      if(sol.ok){
+        r.len=sol.L; r.net=availVol-r.pvArea*sol.L/1e6;
+        r.maxStraight=Math.max(0,r.Di-(under?r.sh:r.sw));
+        r.straightLen=Math.min(r.len,r.maxStraight);
+        r.turnLen=Math.max(0,r.len-r.straightLen);
+        r.turnMax=under?Math.max(0,r.Hi-r.sh-t):Math.max(0,r.Wi-r.sw-t);
+        r.turnName=under?'uppåt':(S.portSide==='left'?'åt höger':'åt vänster');
+        r.route=r.turnLen>5?'Viker '+r.turnName:'Rak port';
+      }
+      else {
+        r.tooShort=true;
+        r.len=null; r.net=null;
+      }
+      if(!under){
+        if(S.portSide==='left'){
+          r.slot={x0:-S.W/2+t,x1:-S.W/2+t+r.sw,y0:t,y1:S.H-t};
+          xl=r.slot.x1+t;
+        } else {
+          r.slot={x0:S.W/2-t-r.sw,x1:S.W/2-t,y0:t,y1:S.H-t};
+          xr=r.slot.x0-t;
+        }
         r.slots=[r.slot]; r.dividerX=[];
       }
       var gap=under?r.sh:r.sw;
@@ -636,6 +637,9 @@
     $('r-elem').textContent=Math.round(S.n*S.cut)+' av '+Math.round(R.fw)+' mm';
     var po=(S.type==='reflex'||S.type==='mid'||S.type==='horn'), under=S.type==='mid', isHorn=S.type==='horn';
     $('w-slot').hidden=!po||!S.isOwner; $('w-len').hidden=!po||!S.isOwner; $('w-route').hidden=!po||!S.isOwner;
+    $('w-slot').querySelector('dt').textContent=under?'Port per midd, bredd × höjd':'Slitsport, bredd × höjd';
+    $('w-len').querySelector('dt').textContent=under?'Portlängd per port, uppskattad':'Portlängd, uppskattad';
+    $('w-route').querySelector('dt').textContent=under?'Portarnas väg':'Portens väg';
     $('grp-port').hidden=!po; $('grp-horn').hidden=!isHorn;
     $('w-throat').hidden=!isHorn; $('w-mouth').hidden=!isHorn; $('w-fc').hidden=!isHorn;
     if(po){
@@ -664,15 +668,27 @@
       {label:'Botten',count:1,width:S.W,height:S.D-2*t},
       {label:'Sidor',count:2,width:S.H-2*t,height:S.D-2*t}
     ];
+    if(under && R.dividerX && R.dividerX.length){
+      parts.push({label:'Avdelarvägg mellan middar',count:R.dividerX.length,width:Math.round(R.Hi),height:Math.round(R.Di)});
+    }
     if(po && R.len!=null){
       var pl=Math.round(Math.max(5,R.straightLen-t));
-      parts.push({label:'Portvägg rak',count:1,width:(under||isHorn)?Math.round(R.Wi):Math.round(R.Hi),height:pl});
-      if(under && R.dividerX && R.dividerX.length){
-        parts.push({label:'Portvägg mellan middar',count:R.dividerX.length,width:Math.round(R.sh),height:pl});
+      if(under){
+        R.slots.forEach(function(slot,index){
+          parts.push({label:'Portvägg rak, port '+(index+1),count:1,width:Math.round(slot.x1-slot.x0),height:pl});
+        });
+      } else {
+        parts.push({label:'Portvägg rak',count:1,width:isHorn?Math.round(R.Wi):Math.round(R.Hi),height:pl});
       }
       if(R.turnLen>5){
         var turnFits=R.turnLen<=R.turnMax;
-        parts.push({label:(under?'Portvägg upp':'Portvägg vänster')+(turnFits?'':' (ryms ej)'),count:1,width:under?Math.round(R.Wi):Math.round(R.Hi),height:Math.round(R.turnLen)});
+        if(under){
+          R.slots.forEach(function(slot,index){
+            parts.push({label:'Portvägg upp, port '+(index+1)+(turnFits?'':' (ryms ej)'),count:1,width:Math.round(slot.x1-slot.x0),height:Math.round(R.turnLen)});
+          });
+        } else {
+          parts.push({label:'Portvägg vänster'+(turnFits?'':' (ryms ej)'),count:1,width:Math.round(R.Hi),height:Math.round(R.turnLen)});
+        }
       }
     }
     $('cut-body').innerHTML=parts.map(function(part){
@@ -1169,29 +1185,36 @@
     }
     function paintTerminals(){ S.terms.forEach(paintOneTerminal); }
 
-    /* Porten byggs i verkligheten av EN extra skiljevägg - de andra tre
-       "väggarna" runt porten är redan lådans egna paneler (topp/botten/sida).
-       Rita därför bara den riktiga skiljeväggen, inte alla fyra, så att
-       3D-bilden stämmer med sågningslistan (en "Portvägg"). */
+    /* Portens kanalväggar och avdelarna mellan middarna ritas som separata skivor. */
     function paintDuct(emphasize){
-      if(!po || R.len==null || zE>=zF){ return; }
+      if(!po){ return; }
       var x0=R.slot.x0, x1=R.slot.x1, y0=R.slot.y0, y1=R.slot.y1, pq;
-      if(isHornT){ pq=box(x0,x1,y0-t,y0,zF,zE); }
-      else if(under){ pq=box(x0,x1,y1,y1+t,zF,zE); }
-      else if(S.portSide==='left'){ pq=box(x1,x1+t,y0,y1,zF,zE); }
-      else { pq=box(x0-t,x0,y0,y1,zF,zE); }
-      paintVisibleBox(pq,true,emphasize);
+      if(R.len!=null && zE<zF){
+        if(isHornT){ pq=box(x0,x1,y0-t,y0,zF,zE); }
+        else if(under){
+          R.slots.forEach(function(slot){
+            paintVisibleBox(box(slot.x0,slot.x1,y1,y1+t,zF,zE),true,emphasize);
+          });
+        }
+        else if(S.portSide==='left'){ pq=box(x1,x1+t,y0,y1,zF,zE); }
+        else { pq=box(x0-t,x0,y0,y1,zF,zE); }
+        if(!under){ paintVisibleBox(pq,true,emphasize); }
+      }
       if(under && R.dividerX && R.dividerX.length){
         R.dividerX.forEach(function(bx){
-          paintVisibleBox(box(bx-t/2,bx+t/2,y0,y1,zF,zE),true,emphasize);
+          paintVisibleBox(box(bx-t/2,bx+t/2,t,H-t,zB+t,zF-t),true,emphasize);
         });
       }
-      if(R.turnLen>5){
+      if(R.len!=null && zE<zF && R.turnLen>5){
         var turnDrawLen=Math.min(R.turnLen,R.turnMax);
-        if(under){ pq=box(x0,x1,y1,y1+t+turnDrawLen,zE-t,zE); }
+        if(under){
+          R.slots.forEach(function(slot){
+            paintVisibleBox(box(slot.x0,slot.x1,y1,y1+t+turnDrawLen,zE-t,zE),true,emphasize);
+          });
+        }
         else if(S.portSide==='left'){ pq=box(x1,x1+t+turnDrawLen,y0,y1,zE-t,zE); }
         else { pq=box(x0-turnDrawLen,x0,y0,y1,zE-t,zE); }
-        paintVisibleBox(pq,true,emphasize);
+        if(!under){ paintVisibleBox(pq,true,emphasize); }
       }
     }
     function paintDuctThroughFrontOpenings(){
@@ -3442,7 +3465,9 @@
   function showPageFromHash(){
     var id=decodeURIComponent(window.location.hash.slice(1));
     var page=pageSections.find(function(section){ return section.id===id; })||document.getElementById('startsida');
-    pageSections.forEach(function(section){ section.hidden=section!==page; });
+    pageSections.forEach(function(section){
+      section.hidden=section!==page && !(page.id==='startsida' && section.id==='lada');
+    });
     pageLinks.forEach(function(link){
       if(link.hash==='#'+page.id){ link.setAttribute('aria-current','page'); }
       else { link.removeAttribute('aria-current'); }
