@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="google-site-verification" content="czJHyoGx_uq2IXcwh8Qh9COPZj4-WvvgJlnCllJ0vGI">
+<title>VXOAudioServiceUF | Baslådor, middlådor och ljud från grunden</title>
+<meta name="description" content="VXOAudioServiceUF bygger baslådor och middlådor efter dina element och ställer in ljud från grunden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=prototype-dropdowns-20261106">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#startsida">VXOAudioServiceUF</a>
+    <nav class="nav" aria-label="Huvudmeny">
+      <a href="#lada">Rita låda</a>
+      <a href="#tjanster">Tjänster</a>
+      <a href="#process">Så går det till</a>
+      <a href="#om">Om oss</a>
+    </nav>
+    <button class="btn btn-sm btn-owner" type="button" id="auth-open" aria-label="Logga in">Logga in</button>
+    <a class="btn btn-hl btn-sm" href="#kontakt">Be om offert</a>
+  </div>
+</header>
+
+<dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+  <form class="auth-form" id="auth-form">
+    <h2 id="auth-title">Logga in</h2>
+    <p>Logga in eller skapa ett konto med mejl och lösenord.</p>
+    <div class="fld">
+      <label for="auth-email">Mejladress</label>
+      <input id="auth-email" name="email" type="email" autocomplete="email" required>
+    </div>
+    <div class="fld">
+      <label for="auth-password">Lösenord</label>
+      <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required>
+    </div>
+    <p class="cut-pin-err" id="auth-dialog-error" role="status" hidden></p>
+    <div class="auth-actions">
+      <button class="btn btn-hl" type="submit" name="auth-action" value="signin">Logga in</button>
+      <button class="btn" type="submit" name="auth-action" value="signup">Skapa konto</button>
+    </div>
+    <div class="auth-actions">
+      <button class="btn btn-sm" type="button" id="auth-reset">Glömt lösenord?</button>
+      <button class="btn btn-sm" type="button" id="auth-google">Fortsätt med Google</button>
+    </div>
+    <button class="auth-close" type="button" id="auth-close">Stäng</button>
+  </form>
+</dialog>
+
+<main id="topp">
+
+  <section class="wrap hero" id="startsida" aria-labelledby="rubrik">
+    <div>
+      <h1 id="rubrik">Baslådor och middlådor byggda efter dina element</h1>
+      <p class="lead">Vi ritar, bygger och ställer in ljud från grunden. Vi räknar på ditt element och bygger lådan efter det.</p>
+      <div class="actions">
+        <a class="btn btn-hl" href="#kontakt">Be om offert</a>
+        <a class="btn" href="#lada">Rita din låda</a>
+      </div>
+    </div>
+
+    <figure class="sheet" aria-labelledby="kurva-rubrik">
+      <h2 class="sheet-title" id="kurva-rubrik">Så påverkar lådan basen</h2>
+      <p class="sheet-sub">Välj en låda och se hur långt ner den går.</p>
+      <div class="seg" role="group" aria-label="Välj låda">
+        <button type="button" data-id="kompakt" aria-pressed="false">Kompakt</button>
+        <button type="button" data-id="balans" aria-pressed="true">Balans</button>
+        <button type="button" data-id="djup" aria-pressed="false">Djup</button>
+      </div>
+      <svg id="chart" viewBox="0 0 640 340" role="img" aria-label="Frekvenskurva för vald låda"></svg>
+      <div class="readout" aria-live="polite">
+        <dl>
+          <div><dt>Lådvolym per element</dt><dd id="r-vol"></dd></div>
+          <div><dt>Avstämning</dt><dd id="r-fb"></dd></div>
+          <div><dt>Går ner till (−3 dB)</dt><dd id="r-f3"></dd></div>
+        </dl>
+        <p id="r-text"></p>
+      </div>
+      <figcaption class="note">Illustration för ett typiskt 12-tumselement (Fs 38 Hz, Qts 0,47), beräknad med standardformler. De tunna linjerna visar de andra valen. Det är inte en mätning av våra egna lådor.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="lada" aria-labelledby="lada-rubrik" hidden>
+    <div class="wrap">
+      <h2 id="lada-rubrik">Rita din låda i 3D</h2>
+      <p class="section-intro">Skriv in dina mått, välj hur lådan ska se ut och snurra runt den. Dra för att vrida, scrolla eller nyp för att zooma.</p>
+      <details class="easy-prototype" id="easy-prototype">
+        <summary>Enkelt läge</summary>
+        <div class="easy-prototype-content">
+          <p id="easy-catalog-note">Delkatalog, senast kontrollerad 2026-11-05. Det här är inte hela sortimentet från butikerna.</p>
+          <div class="grid2">
+            <div class="fld">
+              <label for="easy-type">Lådtyp</label>
+              <select id="easy-type">
+                <option value="reflex">Baslåda</option>
+                <option value="mid">Middlåda</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="easy-brand">Välj märke</label>
+              <select id="easy-brand">
+                <option value="">Välj ett märke</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="easy-model">Välj modell</label>
+              <select id="easy-model" disabled>
+                <option value="">Välj märke först</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label id="easy-count-label" for="easy-count">Antal basar</label>
+              <select id="easy-count">
+                <option value="1">1 element</option>
+                <option value="2">2 element</option>
+                <option value="3">3 element</option>
+                <option value="4">4 element</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="easy-tuning-mode">Avstämning</label>
+              <select id="easy-tuning-mode">
+                <option value="recommend">Rekommendera automatiskt</option>
+                <option value="manual">Jag väljer själv</option>
+              </select>
+            </div>
+            <div class="fld" id="easy-tuning-field" hidden>
+              <label for="easy-tuning">Önskad avstämning, Hz</label>
+              <input id="easy-tuning" type="number" min="20" max="120" step="1" value="32">
+            </div>
+          </div>
+          <p>Maxmått behövs inte här. Appen väljer lådans mått automatiskt och visar förslaget i 3D-skissen. När tillverkarens lådförslag saknas får du en tydligt märkt uppskattning från tillgängliga elementdata.</p>
+          <nav class="easy-catalog-links" aria-label="Se butikernas sortiment">
+            <a href="https://www.brl.se/sv/artiklar/ljud-och-bild-i-bil/bilbasar/baselement/index.html" target="_blank" rel="noopener noreferrer">BRL – basar</a>
+            <a href="https://www.brl.se/sv/artiklar/ljud-och-bild-i-bil/bilhogtalare/midbas-mellanregister/" target="_blank" rel="noopener noreferrer">BRL – middar</a>
+            <a href="https://www.eventrent.nu/" target="_blank" rel="noopener noreferrer">Eventrent</a>
+            <a href="https://dbakuten.se/sv/categories/basar" target="_blank" rel="noopener noreferrer">DBakuten – basar</a>
+            <a href="https://dbakuten.se/sv/categories/midbas" target="_blank" rel="noopener noreferrer">DBakuten – middar</a>
+            <a href="https://mekarbilar.se/collections/baselement" target="_blank" rel="noopener noreferrer">MekarBilar – basar</a>
+            <a href="https://mekarbilar.se/collections/midbasar-mellanregister" target="_blank" rel="noopener noreferrer">MekarBilar – middar</a>
+            <a href="https://www.jjaudio.se/subwoofer/" target="_blank" rel="noopener noreferrer">JJAudio – basar</a>
+            <a href="https://www.jjaudio.se/hogtalare/midbas/" target="_blank" rel="noopener noreferrer">JJAudio – middar</a>
+            <a href="https://www.mds.se/bashogtalare/basar" target="_blank" rel="noopener noreferrer">MDS – basar</a>
+            <a href="https://www.mds.se/pa6h.html" target="_blank" rel="noopener noreferrer">MDS – middar</a>
+            <a href="https://ljudbyggaren.se/produkt-kategori/basar/" target="_blank" rel="noopener noreferrer">Ljudbyggaren – basar</a>
+            <a href="https://ljudbyggaren.se/produkt/one-audio-mb8-midbas/" target="_blank" rel="noopener noreferrer">Ljudbyggaren – middar</a>
+          </nav>
+          <p id="easy-model-status" role="status" aria-live="polite">Sök bland modellerna i delkatalogen.</p>
+          <button class="btn btn-hl" type="button" id="easy-calculate" disabled>Beräkna rekommendation och visa i 3D</button>
+          <button class="btn" type="button" id="easy-apply-to-sketch" hidden>Visa elementet i 3D-skissen</button>
+          <p class="easy-prototype-error" id="easy-error" role="status" hidden></p>
+          <div class="easy-recommendation" id="easy-recommendation" hidden aria-live="polite">
+            <h3>Beräknat lådförslag</h3>
+            <dl class="results">
+              <div><dt>Yttermått, bredd × höjd × djup</dt><dd id="easy-result-dimensions"></dd></div>
+              <div><dt>Uppskattad nettovolym</dt><dd id="easy-result-volume"></dd></div>
+              <div><dt>Portarea</dt><dd id="easy-result-area"></dd></div>
+              <div><dt>Portlängd</dt><dd id="easy-result-length"></dd></div>
+              <div><dt>Avstämning</dt><dd id="easy-result-tuning"></dd></div>
+            </dl>
+            <p id="easy-result-note"></p>
+          </div>
+          <p class="easy-prototype-note">Delkatalogen är inte komplett. När tillverkarens lådförslag saknas är resultatet en uppskattning, inte en verifierad rekommendation; om elementdata saknas används en grov schablon efter storlek. Kontrollera alltid mått och konstruktion innan du sågar.</p>
+        </div>
+      </details>
+      <div class="lab">
+        <div>
+          <div class="stage">
+            <canvas id="c3d" tabindex="0" role="img" aria-label="3D-modell av lådan. Använd piltangenterna för att vrida och plus och minus för att zooma."></canvas>
+            <div class="stage-tag" id="tag"></div>
+            <div class="stage-hint">Dra för att snurra</div>
+          </div>
+          <div class="viewbar" role="group" aria-label="Vyer">
+            <button class="btn btn-sm" type="button" data-view="front">Framifrån</button>
+            <button class="btn btn-sm" type="button" data-view="angle">Snett</button>
+            <button class="btn btn-sm" type="button" data-view="back">Bakifrån</button>
+            <button class="btn btn-sm" type="button" data-view="top">Uppifrån</button>
+            <button class="btn btn-sm" type="button" data-zoom="1.2" aria-label="Zooma in">+</button>
+            <button class="btn btn-sm" type="button" data-zoom="0.83" aria-label="Zooma ut">&minus;</button>
+          </div>
+          <div class="viewbar" role="group" aria-label="Ta bort paneler för att se in i lådan">
+            <label class="chk"><input type="checkbox" id="f-hide-top"> Topp</label>
+            <label class="chk"><input type="checkbox" id="f-hide-bottom"> Botten</label>
+            <label class="chk"><input type="checkbox" id="f-hide-left"> Vänster sida</label>
+            <label class="chk"><input type="checkbox" id="f-hide-right"> Höger sida</label>
+            <label class="chk"><input type="checkbox" id="f-hide-back"> Baksida</label>
+          </div>
+          <div class="viewbar" id="owner-seam-controls" hidden>
+            <label class="chk"><input type="checkbox" id="f-show-seams"> Visa skarvar mellan skivorna</label>
+          </div>
+          <div class="warn" id="warn" role="status" hidden></div>
+          <dl class="results">
+            <div><dt id="outer-dimensions-label">Yttermått</dt><dd id="r-out"></dd></div>
+            <div data-owner-result><dt>Innermått</dt><dd id="r-in"></dd></div>
+            <div data-owner-result><dt>Bruttovolym</dt><dd id="r-gross"></dd></div>
+            <div><dt id="volume-label">Nettovolym</dt><dd id="r-net"></dd></div>
+            <div id="w-elem" data-owner-result><dt>Elementens bredd</dt><dd id="r-elem"></dd></div>
+            <div id="w-slot" data-owner-result><dt>Slitsport, bredd × höjd</dt><dd id="r-slot"></dd></div>
+            <div id="w-len" data-owner-result><dt>Portlängd, uppskattad</dt><dd id="r-len"></dd></div>
+            <div id="w-route" data-owner-result><dt>Portens väg</dt><dd id="r-route"></dd></div>
+            <div id="w-throat" data-owner-result><dt>Halsarea (per element)</dt><dd id="r-throat"></dd></div>
+            <div id="w-mouth" data-owner-result><dt>Munarea (per element)</dt><dd id="r-mouth"></dd></div>
+            <div id="w-fc" data-owner-result><dt>Uppnådd nedre gräns (cutoff)</dt><dd id="r-fc"></dd></div>
+          </dl>
+          <details class="cut" id="cutbox" open hidden>
+            <summary>Skivor att såga</summary>
+            <div id="cut-locked" class="cut-locked">
+              <p>Logga in med mejl och lösenord eller Google. Såglistan visas bara för teamets mejladresser.</p>
+              <p id="cut-auth-status" class="cut-pin-err" hidden></p>
+              <p id="cut-pin-err" class="cut-pin-err" hidden></p>
+            </div>
+            <div id="cut-open" hidden>
+              <table>
+                <thead><tr><th>Del</th><th>Antal</th><th>Mått, mm</th></tr></thead>
+                <tbody id="cut-body"></tbody>
+              </table>
+              <details class="sheet-plan">
+                <summary>Rita ut delarna på skivor, 1220 × 2440 mm</summary>
+                <div id="cut-plan" aria-live="polite"></div>
+              </details>
+              <p>Front och bak täcker hela lådans utsida. Topp, botten och sidor läggs mellan dem. Portkanalens övriga sidor är lådans egna paneler; en vikning ger en extra portvägg. Stag och dubbel baffel är inte med.</p>
+            </div>
+          </details>
+          <p class="note">Nettovolym och portlängd är uppskattningar med standardformler. Kontrollera dem med mätning innan du sågar.</p>
+        </div>
+
+        <form class="ctl" id="labform" autocomplete="off" novalidate>
+          <fieldset>
+            <legend>Låda</legend>
+            <div class="fld">
+              <label for="f-type">Lådtyp</label>
+              <select id="f-type">
+                <option value="reflex">Baslåda</option>
+                <option value="mid">Middlåda</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Mått på utsidan, mm</legend>
+            <div class="grid2">
+              <div class="fld"><label for="f-w">Bredd</label><input id="f-w" type="number" inputmode="decimal" min="200" max="2500" step="1" value="750"></div>
+              <div class="fld"><label for="f-h">Höjd</label><input id="f-h" type="number" inputmode="decimal" min="200" max="1500" step="1" value="350"></div>
+              <div class="fld"><label for="f-volume">Önskad nettovolym, liter</label><input id="f-volume" type="number" inputmode="decimal" min="1" max="5000" step="0.1" value="80"></div>
+              <div class="fld"><label for="f-t">Skivtjocklek</label><select id="f-t"><option value="19">19 mm</option><option value="22">22 mm</option><option value="25" selected>25 mm</option></select></div>
+              <div class="fld"><label for="f-d-display">Beräknat djup</label><output id="f-d-display" class="calculated-depth" aria-live="polite"></output></div>
+            </div>
+            <p class="fin-note">Djupet beräknas automatiskt för att nå önskad nettovolym. Nettovolymen är en uppskattning.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Element</legend>
+            <div class="grid2">
+              <div class="fld"><label for="f-n">Antal</label><input id="f-n" type="number" inputmode="numeric" min="1" max="4" step="1" value="2"></div>
+              <div class="fld"><label for="f-size">Storlek</label>
+                <select id="f-size">
+                  <option value="8">8 tum</option>
+                  <option value="10">10 tum</option>
+                  <option value="12" selected>12 tum</option>
+                  <option value="15">15 tum</option>
+                  <option value="18">18 tum</option>
+                </select>
+              </div>
+              <div class="fld"><label for="f-cut">Utskärning, mm</label><input id="f-cut" type="number" inputmode="decimal" min="100" max="520" step="1" value="280"></div>
+              <div class="fld"><label for="f-depth">Monteringsdjup, mm</label><input id="f-depth" type="number" inputmode="decimal" min="20" max="400" step="1" value="130"></div>
+            </div>
+            <p class="fin-note">Utskärning och monteringsdjup är typiska värden för storleken. Byt till värdena för ditt element. Förträngningen räknas ut från monteringsdjupet.</p>
+          </fieldset>
+
+          <fieldset id="grp-port">
+            <legend>Port</legend>
+            <div class="grid2">
+              <div class="fld"><label for="f-area">Föreslagen portarea, cm²</label><input id="f-area" type="number" inputmode="decimal" min="20" max="1500" step="0.1" value="300" disabled></div>
+              <div class="fld"><label for="f-fb">Avstämning, Hz</label><input id="f-fb" type="number" inputmode="decimal" min="15" max="150" step="1" value="31"></div>
+            </div>
+            <label class="chk"><input id="f-area-manual" type="checkbox"> Ändra portarean manuellt</label>
+            <p class="fin-note">Portarean föreslås automatiskt från nettovolymen, elementens storlek och antal samt avstämningen. Det är en uppskattning; elementens effekt och slaglängd påverkar också valet.</p>
+          </fieldset>
+
+          <fieldset id="grp-horn" hidden>
+            <legend>Horn</legend>
+            <div class="grid2">
+              <div class="fld"><label for="f-horn-len">Halslängd (rakt in i lådan), mm</label><input id="f-horn-len" type="number" inputmode="decimal" min="60" max="2000" step="10" value="250"></div>
+            </div>
+            <p class="fin-note">Varje element sitter längst in i en egen hornkanal som vidgas fram mot fronten - som fyra separata raka horn sida vid sida. Munarea och nedre gräns räknas ut av lådans mått och antal element.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Yta</legend>
+            <div class="seg" role="group" aria-label="Välj yta">
+              <button type="button" data-fin="naken" aria-pressed="true">Olackad</button>
+              <button type="button" data-fin="matta" aria-pressed="false">Matta</button>
+            </div>
+            <div class="sws" id="sws" role="group" aria-label="Välj färg"></div>
+            <p class="fin-note" id="fin-note" hidden>Olackad låda visas som omålad MDF.</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Högtalarterminaler</legend>
+            <div class="fld"><label for="f-term-n">Antal</label>
+              <select id="f-term-n">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div id="term-list" class="grid2"></div>
+          </fieldset>
+
+          <div><button class="btn btn-hl" type="button" id="lab-send">Ta med lådan i offertförfrågan</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tjanster" aria-labelledby="tjanster-rubrik" hidden>
+    <div class="wrap">
+      <h2 id="tjanster-rubrik">Vad behöver du?</h2>
+      <p class="section-intro">Välj det som passar, så ser du vad vi gör.</p>
+      <div class="pick">
+        <div id="opts" role="group" aria-label="Välj tjänst">
+          <button class="opt" type="button" data-k="bas" aria-pressed="true">Baslådor</button>
+          <button class="opt" type="button" data-k="mid" aria-pressed="false">Middlådor</button>
+          <button class="opt" type="button" data-k="stall" aria-pressed="false">Ställa in ljudet</button>
+          <button class="opt" type="button" data-k="bygg" aria-pressed="false">Bygga ljud från grunden</button>
+        </div>
+        <div class="panel" aria-live="polite">
+          <h3 id="p-title"></h3>
+          <p id="p-text"></p>
+          <button class="btn btn-hl" type="button" id="p-ask"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="process" aria-labelledby="process-rubrik" hidden>
+    <div class="wrap">
+      <h2 id="process-rubrik">Så går det till</h2>
+      <p class="section-intro">Fyra steg från din idé till färdigt ljud.</p>
+      <ol class="steps">
+        <li><h3>Berätta vad du har</h3><p>Element, förstärkare och var ljudet ska spela. Skriv det i formuläret.</p></li>
+        <li><h3>Vi ritar och räknar</h3><p>Vi ritar lådan och räknar ut volym och portavstämning för just dina element.</p></li>
+        <li><h3>Vi bygger</h3><p>Lådan byggs efter ritningen.</p></li>
+        <li><h3>Vi ställer in</h3><p>Vi ställer in ljudet så att allt spelar ihop.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="om" aria-labelledby="om-rubrik" hidden>
+    <div class="wrap">
+      <h2 id="om-rubrik">Om oss</h2>
+      <p class="about">VXOAudioServiceUF är ett UF-företag som drivs genom Ung Företagsamhet. Vi bygger lådor och ställer in ljud åt dig som vill ha bas och mellanregister som passar just dina element.</p>
+    </div>
+  </section>
+
+  <section class="section" id="kontakt" aria-labelledby="kontakt-rubrik" hidden>
+    <div class="wrap">
+      <h2 id="kontakt-rubrik">Be om offert</h2>
+      <p class="section-intro">Berätta vad du vill ha. Om automatisk mejlhantering inte är tillgänglig får du texten att kopiera och skicka.</p>
+      <form class="form" id="form" novalidate>
+        <div class="field">
+          <label for="what">Vad gäller det?</label>
+          <select id="what" name="what">
+            <option>Baslådor</option>
+            <option>Middlådor</option>
+            <option>Ställa in ljudet</option>
+            <option>Bygga ljud från grunden</option>
+            <option>Annat</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="have">Vad har du idag?</label>
+          <textarea id="have" name="have" placeholder="Till exempel element, förstärkare och var ljudet ska spela"></textarea>
+        </div>
+        <div class="field">
+          <label for="name">Namn</label>
+          <input id="name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="contact">Telefon eller e-post</label>
+          <input id="contact" name="contact" type="text" autocomplete="email" required>
+        </div>
+        <div><button class="btn btn-hl" type="submit">Skicka förfrågan</button></div>
+      </form>
+      <div class="status" id="out" hidden>
+        <p id="out-msg"></p>
+        <textarea id="mailtext" readonly aria-label="Text att kopiera"></textarea>
+        <button class="btn" type="button" id="copy">Kopiera texten</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <dl class="block">
+    <div><dt>Företag</dt><dd>VXOAudioServiceUF</dd></div>
+    <div><dt>Vi gör</dt><dd>Baslådor, middlådor, inställning av ljud och ljud byggt från grunden</dd></div>
+    <div><dt>Företagsform</dt><dd>UF-företag genom Ung Företagsamhet</dd></div>
+    <div><dt>Kontakt</dt><dd><a href="#kontakt" data-epost></a></dd></div>
+  </dl>
+</footer>
+
+<script>
+/* Firebase-nycklar för VxoAudioServiceUF. */
+var FIREBASE_CONFIG={
+  apiKey: "AIzaSyAWWbibiS25PFVsR_JFxIr3xAJ38JAAo_I",
+  authDomain: "vxoaudioserviceuf.firebaseapp.com",
+  projectId: "vxoaudioserviceuf",
+  storageBucket: "vxoaudioserviceuf.firebasestorage.app",
+  messagingSenderId: "487821121344",
+  appId: "1:487821121344:web:aee28f2d433817803b0ca5",
+  measurementId: "G-TWCNSXHVG6"
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Initiera appen efter att SDK:erna laddats. */
+if(FIREBASE_CONFIG){
+  firebase.initializeApp(FIREBASE_CONFIG);
+  window.firebaseAuth=firebase.auth();
+  window.firebaseAuthStateReady=false;
+  window.firebaseAuth.onAuthStateChanged(function(user){
+    window.firebaseAuthUser=user;
+    window.firebaseAuthStateReady=true;
+    if(window.updateOwnerCutList){ window.updateOwnerCutList(user); }
+  });
+}
+</script>
+<script src="script.js?v=private-speaker-catalog-v23-20261105"></script>
+</body>
+</html>
