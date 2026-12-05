@@ -328,12 +328,15 @@
     return {ok:true,L:L};
   }
 
+  var CORNER_BRACE_WIDTH=45, CORNER_BRACE_DEPTH=55, CORNER_BRACE_COUNT=2;
+
   function calc(){
     var t=S.t, r={warn:[]}, mid=S.type==='mid', horn=S.type==='horn', po=(S.type==='reflex'||S.type==='mid'||horn);
     var under = mid;
     r.Wi=S.W-2*t; r.Hi=S.H-2*t; r.Di=S.D-2*t;
     r.gross=r.Wi*r.Hi*r.Di/1e6;
     r.disp=S.n*S.disp;
+    r.cornerBraceVol=S.type==='reflex'?CORNER_BRACE_COUNT*CORNER_BRACE_WIDTH*CORNER_BRACE_DEPTH*0.5*r.Hi/1e6:0;
     var xl=-S.W/2+t, xr=S.W/2-t, yb=t, yt=S.H-t;
 
     if(horn){
@@ -379,7 +382,7 @@
       var A=S.area*100;
       var portCount=under?S.n:1;
       r.dividerVol=under?(portCount-1)*t*r.Hi*r.Di/1e6:0;
-      var availVol=r.gross-r.disp-r.dividerVol;
+      var availVol=r.gross-r.disp-r.dividerVol-r.cornerBraceVol;
       if(under){
         var portGaps=(portCount-1)*t;
         r.sh=A/Math.max(1,r.Wi-portGaps); r.pvArea=r.Wi*(r.sh+t);
@@ -402,7 +405,8 @@
         }
       }
       else { r.sw=A/r.Hi; r.pvArea=(r.sw+t)*r.Hi; }
-      var sol=solvePort(under?A/portCount:A,S.fb,under?(r.gross-r.dividerVol)/portCount:r.gross);
+      var portVol=under?(r.gross-r.dividerVol)/portCount:r.gross-r.cornerBraceVol;
+      var sol=solvePort(under?A/portCount:A,S.fb,portVol);
       if(sol.ok){
         r.len=sol.L; r.net=availVol-r.pvArea*sol.L/1e6;
         r.maxStraight=Math.max(0,r.Di-(under?r.sh:r.sw));
@@ -691,6 +695,9 @@
         }
       }
     }
+    if(S.type==='reflex'){
+      parts.push({label:'Triangulära hörnstag ('+CORNER_BRACE_WIDTH+' × '+CORNER_BRACE_DEPTH+' mm)',count:CORNER_BRACE_COUNT,width:Math.round(R.Hi),height:CORNER_BRACE_DEPTH});
+    }
     $('cut-body').innerHTML=parts.map(function(part){
       return '<tr><td>'+part.label+'</td><td>'+part.count+'</td><td>'+part.width+' × '+part.height+'</td></tr>';
     }).join('')+(isHorn?'<tr><td colspan="3" style="color:var(--muted);font-style:italic">Hornkanalernas vinklade väggar är inte med här - såga dem efter mun- och halsmåtten ovan.</td></tr>':'');
@@ -768,7 +775,7 @@
     var pos=[tg[0]+dist*sp*Math.sin(cam.th), tg[1]+dist*cp, tg[2]+dist*sp*Math.cos(cam.th)];
     var F=norm(sub(tg,pos)), Rt=norm(cross(F,[0,1,0])), Up=cross(Rt,F);
     function P(p){ var v=sub(p,pos), zc=dot(v,F), k=f/zc; return [cw/2+dot(v,Rt)*k, ch/2-dot(v,Up)*k, zc]; }
-    var css=getComputedStyle(document.documentElement);
+    var css=getComputedStyle(cv.closest('#lada')||document.documentElement);
     var lineCol=css.getPropertyValue('--line').trim()||'#1F4E8C';
     var fin=S.finish, col=current();
     var po=(S.type==='reflex'||S.type==='mid'||S.type==='horn'), under=S.type==='mid', isHornT=S.type==='horn';
@@ -1240,6 +1247,28 @@
         return {pp:pp,fill:mix(shadeHex(MDF,normal),'#100B07',emphasize?0.82:0.42),zc:pp.reduce(function(sum,p){ return sum+p[2]; },0)/pp.length};
       }).filter(Boolean).sort(function(a,b){ return b.zc-a.zc; }).forEach(function(face){ quad(face.pp,face.fill,1); });
     }
+    function paintCornerBraces(){
+      if(S.type!=='reflex' || (!anyHidden && !S.transparent)){ return; }
+      var corners=[
+        {x:-R.Wi/2,z:-R.Di/2,dx:1,dz:1},
+        {x:R.Wi/2,z:-R.Di/2,dx:-1,dz:1}
+      ];
+      corners.forEach(function(corner){
+        var a=[corner.x,t,corner.z];
+        var b=[corner.x+corner.dx*CORNER_BRACE_WIDTH,t,corner.z];
+        var c=[corner.x,t,corner.z+corner.dz*CORNER_BRACE_DEPTH];
+        var A=[corner.x,H-t,corner.z];
+        var B=[corner.x+corner.dx*CORNER_BRACE_WIDTH,H-t,corner.z];
+        var C=[corner.x,H-t,corner.z+corner.dz*CORNER_BRACE_DEPTH];
+        paintVisibleBox([
+          [a,b,c,c],
+          [A,C,B,B],
+          [a,A,B,b],
+          [b,B,C,c],
+          [c,C,A,a]
+        ],true,false);
+      });
+    }
     function box(x0,x1,ya,yb2,za,zb2){
       return [
         [[x0,ya,zb2],[x1,ya,zb2],[x1,yb2,zb2],[x0,yb2,zb2]],
@@ -1333,6 +1362,7 @@
       }
     }
     paintTerminals();
+    paintCornerBraces();
     faces.forEach(function(fc){
       if(fc.vis && !hidden[fc.id]){ edges(fc,0.45,false); }
       else if(fc.vis && hidden[fc.id]){ edges(fc,0.28,true); }
@@ -2037,6 +2067,10 @@
     {
       label:'Soundmax 8X',size:8,boxType:'mid',
       verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',sourceIsCategory:true
+    },
+    {
+      label:'Soundmax SX-MX6PRO',size:6.5,boxType:'mid',
+      verified:false,store:'Eget element'
     },
     {
       label:'RJAUDIO RJM-65.0',size:6.5,boxType:'mid',
@@ -3120,7 +3154,7 @@
         'Uppskattning baserad på publicerade elementdata. ':
         'Grov uppskattning utifrån elementstorlek; fullständiga elementdata saknas. '));
     }
-    appendEasySource(status,model.sourceIsCategory?'Butikens kategori':'Produktsida',model.storeUrl);
+    if(model.storeUrl){ appendEasySource(status,model.sourceIsCategory?'Butikens kategori':'Produktsida',model.storeUrl); }
     if(model.specUrl){
       status.appendChild(document.createTextNode(' · '));
       appendEasySource(status,'Tillverkarspecifikation',model.specUrl);

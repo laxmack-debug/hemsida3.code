@@ -243,3 +243,125 @@ h3{font:600 1.25rem/1.25 var(--fb)}
 .fin-note{margin:.7rem 0 0;color:var(--muted);font-size:.92rem}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 3D-ritaren: samma ritningsstil och färger som VXO-hemsidan. */
+#lada{
+  --paper:#0B1E3A;
+  --panel:#102A4F;
+  --ink:#EAF1FB;
+  --muted:#9FB3CF;
+  --line:rgba(159,179,207,.32);
+  --grid:rgba(159,179,207,.12);
+  --soft:#456587;
+  --hl:#F5C84B;
+  --onhl:#0B1E3A;
+  --curve:#F5C84B;
+  --focus:#F5C84B;
+  position:relative;
+  isolation:isolate;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:40px 40px;
+  color:var(--ink);
+}
+#lada .section-intro{color:#C9D6E8}
+#lada .easy-prototype,
+#lada .ctl fieldset,
+#lada .results,
+#lada .cut,
+#lada .panel{
+  border-color:var(--line);
+  background:rgba(16,42,79,.88);
+  color:var(--ink);
+}
+#lada .easy-prototype>summary{
+  color:var(--ink);
+  font:700 1.15rem/1.3 var(--fd);
+  text-transform:uppercase;
+}
+#lada .easy-prototype>summary::marker{color:var(--hl)}
+#lada .easy-prototype-content>p,
+#lada .easy-prototype-content .fld label,
+#lada .easy-prototype-note,
+#lada .fin-note,
+#lada .note,
+#lada .stage-hint,
+#lada .results dt,
+#lada .cut p{color:var(--muted)}
+#lada .easy-catalog-links a,
+#lada .cut summary,
+#lada .sheet-plan>summary{color:var(--hl)}
+#lada .stage{
+  border:1px solid var(--line);
+  border-radius:4px;
+  background-color:#0B1E3A;
+  box-shadow:0 12px 30px rgba(0,0,0,.2);
+}
+#lada .stage-tag{
+  border:1px solid rgba(245,200,75,.55);
+  border-radius:2px;
+  background:var(--hl);
+  color:var(--onhl);
+  font:700 .88rem/1 var(--fd);
+  text-transform:uppercase;
+}
+#lada .viewbar .btn,
+#lada .cut-auth-row .btn{
+  border-color:var(--line);
+  color:var(--ink);
+}
+#lada .viewbar .btn:hover,
+#lada .cut-auth-row .btn:hover{
+  border-color:var(--hl);
+  background:var(--hl);
+  color:var(--onhl);
+}
+#lada .viewbar .btn-hl,
+#lada .easy-prototype .btn-hl,
+#lada #lab-send{
+  border-color:var(--hl);
+  background:var(--hl);
+  color:var(--onhl);
+  font-weight:700;
+}
+#lada .easy-prototype .btn-hl:hover,
+#lada #lab-send:hover{filter:brightness(.94)}
+#lada .ctl fieldset{
+  border-width:1px;
+  border-radius:3px;
+}
+#lada .ctl legend{
+  color:var(--hl);
+  font-weight:700;
+  text-transform:uppercase;
+}
+#lada .fld input,
+#lada .fld select,
+#lada .fld output{
+  border-color:#456587;
+  border-radius:2px;
+  background:#0B1E3A;
+  color:var(--ink);
+}
+#lada .fld input:focus-visible,
+#lada .fld select:focus-visible{
+  border-color:var(--hl);
+}
+#lada .chk{color:var(--ink)}
+#lada .chk input{accent-color:var(--hl)}
+#lada .results{
+  border-width:1px;
+  border-radius:3px;
+}
+#lada .results dd{color:var(--hl)}
+#lada .term-item{
+  border-color:var(--line);
+  background:#0B1E3A;
+}
+#lada .cut table{color:var(--ink)}
+#lada .cut th,
+#lada .cut td{border-color:var(--line)}
+#lada .easy-prototype-error,
+#lada .cut-pin-err{color:#ffaaa3}
+#lada .sheet-plan{border-color:var(--line);background:#0B1E3A}
+#lada .sheet-plan-item h3{color:var(--ink)}
