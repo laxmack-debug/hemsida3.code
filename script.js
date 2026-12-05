@@ -537,6 +537,12 @@
   function formatSek(amount){
     return new Intl.NumberFormat('sv-SE',{maximumFractionDigits:0}).format(amount)+' kr';
   }
+  function formatSekExact(amount){
+    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount)+' kr';
+  }
+  function formatSquareMetres(areaMm2){
+    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(areaMm2/1000000)+' m²';
+  }
   function renderCutPlan(parts,thickness){
     var plan=$('cut-plan');
     plan.textContent='';
@@ -563,17 +569,28 @@
     plan.appendChild(summary);
     var cost=document.createElement('p');
     cost.className='sheet-plan-cost';
+    var partCost=null;
     if(layout.impossible.length){
       cost.textContent='MDF-kostnad kan inte beräknas eftersom minst en del inte ryms på skivan.';
     } else if(!Object.prototype.hasOwnProperty.call(MDF_SHEET_PRICES_INCL_VAT,thickness)){
       cost.textContent='MDF-pris saknas för '+thickness+' mm.';
     } else {
       var pricePerSheet=MDF_SHEET_PRICES_INCL_VAT[thickness];
-      cost.textContent='MDF ('+thickness+' mm) enligt sågplan: '+formatSek(layout.sheets.length*pricePerSheet)+
-        ' inkl. moms ('+layout.sheets.length+' '+(layout.sheets.length===1?'skiva':'skivor')+
-        ' × '+formatSek(pricePerSheet)+').';
+      var partArea=layout.sheets.reduce(function(total,sheet){
+        return total+sheet.placed.reduce(function(sheetTotal,piece){
+          return sheetTotal+piece.width*piece.height;
+        },0);
+      },0);
+      cost.textContent='Skivinköp ('+thickness+' mm): '+layout.sheets.length+' × '+formatSek(pricePerSheet)+
+        ' = '+formatSek(layout.sheets.length*pricePerSheet)+' inkl. moms.';
+      partCost=document.createElement('p');
+      partCost.className='sheet-plan-part-cost';
+      partCost.textContent='Delarnas MDF-värde (utan spill och sågspår): '+
+        formatSekExact(partArea/(layout.width*layout.height)*pricePerSheet)+' inkl. moms ('+
+        formatSquareMetres(partArea)+' panelarea).';
     }
     plan.appendChild(cost);
+    if(partCost){ plan.appendChild(partCost); }
     var svgNS='http://www.w3.org/2000/svg';
     var colors=['#d9b38c','#b9d6c2','#c6c6e8','#e6c6a8','#a9d8e5','#e7d79a','#d7b4ca'];
     layout.sheets.forEach(function(sheet,index){

@@ -199,8 +199,9 @@ h3{font:600 1.25rem/1.25 var(--fb)}
 .cut p{margin:0 1rem 1rem;color:var(--muted);font-size:.9rem}
 .sheet-plan{margin:0 1rem 1rem;border:1px solid var(--line);background:var(--paper)}
 .sheet-plan>summary{padding:.65rem .8rem;font-weight:600;cursor:pointer}
-.sheet-plan-summary,.sheet-plan-cost,.sheet-plan-note,.sheet-plan-warning{margin:.5rem .8rem!important}
+.sheet-plan-summary,.sheet-plan-cost,.sheet-plan-part-cost,.sheet-plan-note,.sheet-plan-warning{margin:.5rem .8rem!important}
 .sheet-plan-cost{font-weight:700;color:var(--ink)}
+.sheet-plan-part-cost{color:var(--muted)}
 .sheet-plan-item{margin:.75rem .8rem 1.25rem}
 .sheet-plan-item h3{margin:0 0 .4rem;font-size:1rem}
 .sheet-plan-item svg{display:block;width:min(100%,34rem);height:auto;margin:0 auto;border:1px solid var(--line);background:#fff}
