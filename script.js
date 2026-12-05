@@ -450,8 +450,8 @@
   }
 
 
-  function packCutParts(parts,orderMode){
-    var sheetW=1220, sheetH=2440, kerf=3;
+  function packCutParts(parts,orderMode,sheetWidth,sheetHeight,kerfWidth){
+    var sheetW=sheetWidth||1220, sheetH=sheetHeight||2440, kerf=kerfWidth==null?3:kerfWidth;
     var rotateFirst=orderMode>=6, sortMode=rotateFirst?orderMode-6:orderMode;
     var pieces=[];
     parts.forEach(function(part){
@@ -533,22 +533,10 @@
     });
     return {sheets:sheets,impossible:impossible,width:sheetW,height:sheetH,kerf:kerf};
   }
-  var MDF_SHEET_PRICES_INCL_VAT={12:529,16:579,19:679,22:895,25:1095};
-  function formatSek(amount){
-    return new Intl.NumberFormat('sv-SE',{maximumFractionDigits:0}).format(amount)+' kr';
-  }
-  function formatSekExact(amount){
-    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount)+' kr';
-  }
-  function formatSquareMetres(areaMm2){
-    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(areaMm2/1000000)+' m²';
-  }
-  function renderCutPlan(parts,thickness){
-    var plan=$('cut-plan');
-    plan.textContent='';
+  function findBestCutLayout(parts,sheetWidth,sheetHeight,kerf){
     var layout=null, bestBounds=Infinity;
     for(var mode=0;mode<12;mode++){
-      var candidate=packCutParts(parts,mode);
+      var candidate=packCutParts(parts,mode,sheetWidth,sheetHeight,kerf);
       var bounds=candidate.sheets.reduce(function(total,sheet){
         var maxX=0,maxY=0;
         sheet.placed.forEach(function(piece){
@@ -562,6 +550,23 @@
         layout=candidate; bestBounds=bounds;
       }
     }
+    return layout;
+  }
+  var MDF_SHEET_PRICES_INCL_VAT={12:529,16:579,19:679,22:895,25:1095};
+  var CARPET_SHEET={width:2000,height:1420,priceInclVat:179};
+  function formatSek(amount){
+    return new Intl.NumberFormat('sv-SE',{maximumFractionDigits:0}).format(amount)+' kr';
+  }
+  function formatSekExact(amount){
+    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(amount)+' kr';
+  }
+  function formatSquareMetres(areaMm2){
+    return new Intl.NumberFormat('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2}).format(areaMm2/1000000)+' m²';
+  }
+  function renderCutPlan(parts,thickness,finish,box){
+    var plan=$('cut-plan');
+    plan.textContent='';
+    var layout=findBestCutLayout(parts,1220,2440,3);
     var summary=document.createElement('p');
     summary.className='sheet-plan-summary';
     summary.textContent='Förslag: '+layout.sheets.length+' '+(layout.sheets.length===1?'skiva':'skivor')+
@@ -591,6 +596,40 @@
     }
     plan.appendChild(cost);
     if(partCost){ plan.appendChild(partCost); }
+    if(finish==='matta'){
+      var carpetParts=[
+        {label:'Fram',count:1,width:box.width,height:box.height},
+        {label:'Bak',count:1,width:box.width,height:box.height},
+        {label:'Topp',count:1,width:box.width,height:box.depth},
+        {label:'Botten',count:1,width:box.width,height:box.depth},
+        {label:'Sidor',count:2,width:box.height,height:box.depth}
+      ];
+      var carpetLayout=findBestCutLayout(carpetParts,CARPET_SHEET.width,CARPET_SHEET.height,0);
+      var carpetArea=carpetParts.reduce(function(total,piece){
+        return total+piece.count*piece.width*piece.height;
+      },0);
+      var carpetPurchase=document.createElement('p');
+      carpetPurchase.className='sheet-plan-cost';
+      if(carpetLayout.impossible.length){
+        carpetPurchase.textContent='Mattinköp kan inte beräknas: minst en utsida ryms inte på mattan.';
+      } else {
+        var carpetSheetCount=carpetLayout.sheets.length;
+        carpetPurchase.textContent='Mattinköp ('+CARPET_SHEET.width+' × '+CARPET_SHEET.height+' mm): '+
+          carpetSheetCount+' × '+formatSek(CARPET_SHEET.priceInclVat)+' = '+
+          formatSek(carpetSheetCount*CARPET_SHEET.priceInclVat)+' inkl. moms.';
+      }
+      plan.appendChild(carpetPurchase);
+      var carpetPartCost=document.createElement('p');
+      carpetPartCost.className='sheet-plan-part-cost';
+      carpetPartCost.textContent='Mattvärde för sex utsidor: '+
+        formatSekExact(carpetArea/(CARPET_SHEET.width*CARPET_SHEET.height)*CARPET_SHEET.priceInclVat)+
+        ' inkl. moms, '+formatSquareMetres(carpetArea)+' yta.';
+      plan.appendChild(carpetPartCost);
+      var carpetNote=document.createElement('p');
+      carpetNote.className='sheet-plan-note';
+      carpetNote.textContent='Mattkostnaden räknas på hela ytan av lådans sex utsidor. Högtalar- och portöppningar dras inte av; portens insida, sömsmån och överlapp ingår inte.';
+      plan.appendChild(carpetNote);
+    }
     var svgNS='http://www.w3.org/2000/svg';
     var colors=['#d9b38c','#b9d6c2','#c6c6e8','#e6c6a8','#a9d8e5','#e7d79a','#d7b4ca'];
     layout.sheets.forEach(function(sheet,index){
@@ -735,7 +774,7 @@
     $('cut-body').innerHTML=parts.map(function(part){
       return '<tr><td>'+part.label+'</td><td>'+part.count+'</td><td>'+part.width+' × '+part.height+'</td></tr>';
     }).join('')+(isHorn?'<tr><td colspan="3" style="color:var(--muted);font-style:italic">Hornkanalernas vinklade väggar är inte med här - såga dem efter mun- och halsmåtten ovan.</td></tr>':'');
-    if(S.isOwner){ renderCutPlan(parts,S.t); }
+    if(S.isOwner){ renderCutPlan(parts,S.t,S.finish,{width:S.W,height:S.H,depth:S.D}); }
     else { $('cut-plan').textContent=''; }
     cv.setAttribute('aria-label','3D-modell av lådan, '+S.W+' gånger '+S.H+' gånger '+S.D+' millimeter'+((R.net!=null&&R.net>0)?', nettovolym ca '+fmt(R.net,0)+' liter':'')+'. Använd piltangenterna för att vrida och plus och minus för att zooma.');
   }
@@ -1468,7 +1507,9 @@
     b.addEventListener('click',function(){
       S.finish=b.getAttribute('data-fin');
       document.querySelectorAll('[data-fin]').forEach(function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
-      buildSwatches(); invalidate();
+      buildSwatches();
+      if(R){ showResults(); }
+      invalidate();
     });
   });
 
