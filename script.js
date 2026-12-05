@@ -533,7 +533,11 @@
     });
     return {sheets:sheets,impossible:impossible,width:sheetW,height:sheetH,kerf:kerf};
   }
-  function renderCutPlan(parts){
+  var MDF_SHEET_PRICES_INCL_VAT={12:529,16:579,19:679,22:895,25:1095};
+  function formatSek(amount){
+    return new Intl.NumberFormat('sv-SE',{maximumFractionDigits:0}).format(amount)+' kr';
+  }
+  function renderCutPlan(parts,thickness){
     var plan=$('cut-plan');
     plan.textContent='';
     var layout=null, bestBounds=Infinity;
@@ -557,6 +561,19 @@
     summary.textContent='Förslag: '+layout.sheets.length+' '+(layout.sheets.length===1?'skiva':'skivor')+
       ' på 1220 × 2440 mm. Delar får vridas 90°. Beräknat sågspår: '+layout.kerf+' mm.';
     plan.appendChild(summary);
+    var cost=document.createElement('p');
+    cost.className='sheet-plan-cost';
+    if(layout.impossible.length){
+      cost.textContent='MDF-kostnad kan inte beräknas eftersom minst en del inte ryms på skivan.';
+    } else if(!Object.prototype.hasOwnProperty.call(MDF_SHEET_PRICES_INCL_VAT,thickness)){
+      cost.textContent='MDF-pris saknas för '+thickness+' mm.';
+    } else {
+      var pricePerSheet=MDF_SHEET_PRICES_INCL_VAT[thickness];
+      cost.textContent='MDF ('+thickness+' mm) enligt sågplan: '+formatSek(layout.sheets.length*pricePerSheet)+
+        ' inkl. moms ('+layout.sheets.length+' '+(layout.sheets.length===1?'skiva':'skivor')+
+        ' × '+formatSek(pricePerSheet)+').';
+    }
+    plan.appendChild(cost);
     var svgNS='http://www.w3.org/2000/svg';
     var colors=['#d9b38c','#b9d6c2','#c6c6e8','#e6c6a8','#a9d8e5','#e7d79a','#d7b4ca'];
     layout.sheets.forEach(function(sheet,index){
@@ -701,7 +718,7 @@
     $('cut-body').innerHTML=parts.map(function(part){
       return '<tr><td>'+part.label+'</td><td>'+part.count+'</td><td>'+part.width+' × '+part.height+'</td></tr>';
     }).join('')+(isHorn?'<tr><td colspan="3" style="color:var(--muted);font-style:italic">Hornkanalernas vinklade väggar är inte med här - såga dem efter mun- och halsmåtten ovan.</td></tr>':'');
-    if(S.isOwner){ renderCutPlan(parts); }
+    if(S.isOwner){ renderCutPlan(parts,S.t); }
     else { $('cut-plan').textContent=''; }
     cv.setAttribute('aria-label','3D-modell av lådan, '+S.W+' gånger '+S.H+' gånger '+S.D+' millimeter'+((R.net!=null&&R.net>0)?', nettovolym ca '+fmt(R.net,0)+' liter':'')+'. Använd piltangenterna för att vrida och plus och minus för att zooma.');
   }
