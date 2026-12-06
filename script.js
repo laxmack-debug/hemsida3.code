@@ -415,22 +415,25 @@
         }
         if(centerSol.ok){
           r.len=centerSol.L;
-          r.maxStraight=Math.max(0,r.Di-r.branchDepth);
-          r.straightLen=Math.min(r.len*0.6,r.maxStraight);
+          r.maxStraight=r.len<=r.Di?r.len:Math.max(0,r.Di-r.branchDepth);
+          r.straightLen=Math.min(r.len,r.maxStraight);
           r.turnLen=Math.max(0,r.len-r.straightLen);
           r.turnMax=Math.max(0,r.Wi/2-r.portW/2-t);
           r.turnName='åt vänster och höger';
-          r.route='Mittport som delar sig åt vänster och höger';
-          if(r.straightLen-r.branchDepth<t*2){
+          r.route=r.turnLen>5?'Mittport som delar sig åt vänster och höger':'Mittport rakt bakåt';
+          if(r.turnLen>5 && r.straightLen-r.branchDepth<t*2){
             r.warn.push('Mittportens raka del är för kort för skivorna runt sidokanalerna. Ändra portarea, avstämning eller lådans mått.');
           }
-          if(r.turnLen<t*2){
+          if(r.turnLen>5 && r.turnLen<t*2){
             r.warn.push('Sidokanalerna blir för korta för skivtjockleken. Ändra portarea, avstämning eller lådans mått.');
           }
+          var branchRequired=r.turnLen>5;
+          var straightSideLength=Math.max(0,r.straightLen-(branchRequired?r.branchDepth:0));
           var straightBoards=2*r.portW*r.straightLen+
-            2*r.sh*Math.max(0,r.straightLen-r.branchDepth);
+            2*r.sh*straightSideLength;
           var branchBoards=4*r.turnLen*(r.sh+r.branchDepth);
-          r.net=availVol-(A*r.len+t*(straightBoards+branchBoards+A))/1e6;
+          var endWallArea=branchRequired?A:0;
+          r.net=availVol-(A*r.len+t*(straightBoards+branchBoards+endWallArea))/1e6;
         } else {
           r.tooShort=true; r.len=null; r.net=null;
         }
@@ -833,11 +836,11 @@
     }
     if(po && R.len!=null && R.centerSplit){
       var centerStraight=Math.max(5,Math.round(R.straightLen-t));
-      var centerSide=Math.max(5,Math.round(R.straightLen-R.branchDepth-t));
+      var centerSide=Math.max(5,Math.round(R.straightLen-(R.turnLen>5?R.branchDepth:0)-t));
       parts.push({label:'Mittport, topp och botten',count:2,width:Math.round(R.portW),height:centerStraight});
       parts.push({label:'Mittport, sidor',count:2,width:Math.round(R.sh),height:centerSide});
-      parts.push({label:'Mittport, ändvägg',count:1,width:Math.round(R.portW),height:Math.round(R.sh)});
       if(R.turnLen>5){
+        parts.push({label:'Mittport, ändvägg',count:1,width:Math.round(R.portW),height:Math.round(R.sh)});
         var centerTurnFits=R.turnLen<=R.turnMax;
         parts.push({label:'Sidokanaler åt höger/vänster, topp och botten'+(centerTurnFits?'':' (ryms ej)'),count:4,width:Math.round(R.turnLen),height:Math.round(R.branchDepth)});
         parts.push({label:'Sidokanaler åt höger/vänster, fram- och bakstycken'+(centerTurnFits?'':' (ryms ej)'),count:4,width:Math.round(R.turnLen),height:Math.round(R.sh)});
@@ -869,7 +872,7 @@
       return '<tr><td>'+part.label+'</td><td>'+part.count+'</td><td>'+part.width+' × '+part.height+'</td></tr>';
     }).join('')+(isHorn?'<tr><td colspan="3" style="color:var(--muted);font-style:italic">Hornkanalernas vinklade väggar är inte med här - såga dem efter mun- och halsmåtten ovan.</td></tr>':'');
     $('cut-parts-note').textContent=R.centerSplit
-      ?'Mittporten sitter mellan två middar och delar sig i sidokanaler åt vänster och höger. Såglistan visar beräknade skivor; kontrollera passning, skivtjocklek och portmått före sågning. Stag och dubbel baffel ingår inte.'
+      ?(R.turnLen>5?'Mittporten går rakt bakåt och viker sedan åt vänster och höger.':'Mittporten går rakt bakåt utan sidovikning.')+' Såglistan visar beräknade skivor; kontrollera passning, skivtjocklek och portmått före sågning. Stag och dubbel baffel ingår inte.'
       :'Front och bak täcker hela lådans utsida. Topp, botten och sidor läggs mellan dem. Middlådor får avdelarväggar mellan middarna och portväggarna delas upp per port. Portkanalens övriga sidor är lådans egna paneler; en vikning ger en extra portvägg. Baslådans två triangulära hörnstag sitter i de bakre hörnen, har 45 × 55 mm planmått och går mellan topp och botten; såga den diagonala kanten manuellt. Övriga stag och dubbel baffel är inte med.';
     if(S.isOwner){ renderCutPlan(parts,S.t,S.finish,{width:S.W,height:S.H,depth:S.D},S.terms.length); }
     else { $('cut-plan').textContent=''; }
@@ -1368,16 +1371,25 @@
       if(!po){ return; }
       var x0=R.slot.x0, x1=R.slot.x1, y0=R.slot.y0, y1=R.slot.y1, pq;
       if(R.centerSplit){
-        if(R.len!=null && R.turnLen>5){
-          var branchDepth=Math.min(R.branchDepth,zF-zE);
-          var branchLength=Math.min(R.turnLen,R.turnMax);
-          var branchZ0=zE, branchZ1=zE+branchDepth;
-          [-1,1].forEach(function(side){
-            var bx0=side<0?x0-branchLength:x1;
-            var bx1=side<0?x0:x1+branchLength;
-            var branchFaces=box(bx0,bx1,y0,y1,branchZ0,branchZ1);
-            paintVisibleBox([branchFaces[0],branchFaces[1],branchFaces[4],branchFaces[5]],true,emphasize);
-          });
+        if(R.len!=null && zE<zF){
+          var straightFaces=box(x0,x1,y0,y1,zE,zF);
+          paintVisibleBox([straightFaces[4],straightFaces[5]],true,emphasize);
+          if(R.turnLen>5){
+            var branchDepth=Math.min(R.branchDepth,zF-zE);
+            var branchLength=Math.min(R.turnLen,R.turnMax);
+            var branchZ0=zE, branchZ1=zE+branchDepth;
+            var junctionFaces=box(x0,x1,y0,y1,branchZ1,zF);
+            paintVisibleBox([junctionFaces[2],junctionFaces[3]],true,emphasize);
+            paintVisibleBox([[[x0,y0,zE],[x1,y0,zE],[x1,y1,zE],[x0,y1,zE]]],true,emphasize);
+            [-1,1].forEach(function(side){
+              var bx0=side<0?x0-branchLength:x1;
+              var bx1=side<0?x0:x1+branchLength;
+              var branchFaces=box(bx0,bx1,y0,y1,branchZ0,branchZ1);
+              paintVisibleBox([branchFaces[0],branchFaces[1],branchFaces[4],branchFaces[5]],true,emphasize);
+            });
+          } else {
+            paintVisibleBox([straightFaces[2],straightFaces[3]],true,emphasize);
+          }
         }
         return;
       }
@@ -3245,9 +3257,10 @@
   }
   function renderEasyBrandOptions(){
     var type=$('easy-type').value, list=$('easy-brand'), previous=list.value;
+    var catalogType=isMidFamily(type)?'mid':type;
     var brands=[];
     easyModels.filter(function(model){
-      return model.boxType===type&&(type==='mid'?MIDSIZES:ALLSIZES).indexOf(model.size)>=0;
+      return model.boxType===catalogType&&(isMidFamily(type)?MIDSIZES:ALLSIZES).indexOf(model.size)>=0;
     }).forEach(function(model){
       var brand=easyBrand(model);
       if(brands.indexOf(brand)<0){ brands.push(brand); }
@@ -3269,6 +3282,7 @@
   }
   function renderEasyModelOptions(){
     var type=$('easy-type').value, brand=$('easy-brand').value, list=$('easy-model');
+    var catalogType=isMidFamily(type)?'mid':type;
     list.textContent='';
     var placeholder=document.createElement('option');
     placeholder.value='';
@@ -3276,8 +3290,8 @@
     list.appendChild(placeholder);
     list.disabled=!brand;
     easyModels.filter(function(model){
-      return model.boxType===type&&easyBrand(model)===brand&&
-        (type==='mid'?MIDSIZES:ALLSIZES).indexOf(model.size)>=0;
+      return model.boxType===catalogType&&easyBrand(model)===brand&&
+        (isMidFamily(type)?MIDSIZES:ALLSIZES).indexOf(model.size)>=0;
     }).forEach(function(model){
       var option=document.createElement('option');
       option.value=model.label;
@@ -3286,12 +3300,15 @@
     });
   }
   function updateEasyCountOptions(){
-    var isMid=$('easy-type').value==='mid';
+    var type=$('easy-type').value, isMid=isMidFamily(type), isCenter=type==='mid-center';
+    $('easy-mid-center-note').hidden=!isCenter||!S.isOwner;
     $('easy-count-label').textContent=isMid?'Antal middar':'Antal basar';
     Array.prototype.forEach.call($('easy-count').options,function(option){
       var count=Number(option.value);
       option.textContent=count+' '+(isMid?(count===1?'midd':'middar'):(count===1?'bas':'basar'));
+      option.disabled=isCenter&&count%2!==0;
     });
+    if(isCenter&&Number($('easy-count').value)%2!==0){ $('easy-count').value='2'; }
   }
   function selectedEasyModel(){
     var label=$('easy-model').value.trim().toLowerCase();
@@ -3326,7 +3343,7 @@
     $('easy-error').hidden=true;
     lastEasyRecommendation=null;
     if(!model){
-      status.textContent=$('easy-type').value==='mid'?
+      status.textContent=isMidFamily($('easy-type').value)?
         'Välj en 6,5–10-tums midd i delkatalogen.':
         'Välj en 8–15-tums bas i delkatalogen.';
       $('easy-calculate').disabled=true;
@@ -3335,8 +3352,9 @@
       $('easy-tuning-field').hidden=true;
       return;
     }
-    var compatible=($('easy-type').value==='mid'?MIDSIZES:ALLSIZES).indexOf(model.size)>=0&&
-      model.boxType===$('easy-type').value;
+    var type=$('easy-type').value, catalogType=isMidFamily(type)?'mid':type;
+    var compatible=(isMidFamily(type)?MIDSIZES:ALLSIZES).indexOf(model.size)>=0&&
+      model.boxType===catalogType;
     status.appendChild(document.createTextNode(model.label+' · '+model.store+' · '));
     if(model.verified&&model.recommendation){
       status.appendChild(document.createTextNode('Tillverkarens lådförslag finns. '));
@@ -3384,22 +3402,24 @@
     };
   }
   function validateEasyInputs(values){
-    return !!values.model&&isFinite(values.count)&&values.count>=1&&values.count<=4&&Math.floor(values.count)===values.count;
+    var validCount=isFinite(values.count)&&values.count>=1&&values.count<=4&&Math.floor(values.count)===values.count;
+    return !!values.model&&validCount&&($('easy-type').value!=='mid-center'||values.count%2===0);
   }
   function automaticDimensions(model,count,target,boxRecommendation){
-    var type=$('easy-type').value, board=type==='mid'?19:25;
+    var type=$('easy-type').value, isMid=isMidFamily(type), board=isMid?19:25;
     var cut=model.cut||CUT[String(model.size)];
-    var minWidth=Math.ceil(Math.max(type==='mid'?250:350,count*cut*1.12+2*board+30)/50)*50;
-    var minHeight=Math.ceil(Math.max(type==='mid'?cut+75:275,cut+50)/25)*25;
+    var minWidth=Math.ceil(Math.max(isMid?250:350,count*cut*1.12+2*board+30)/50)*50;
+    var minHeight=Math.ceil(Math.max(isMid?cut+75:275,cut+50)/25)*25;
     var previousInputs={}, inputIds=['f-type','f-w','f-h','f-volume','f-t','f-n','f-size','f-cut','f-depth','f-area','f-fb'];
     inputIds.forEach(function(id){ previousInputs[id]=$(id).value; });
     var previousAreaManual=$('f-area-manual').checked, previousDepth=S.D, previousTargetNet=S.targetNet;
     var baseArea=count*boxRecommendation.portAreaPerDriver;
-    var maxArea=type==='mid'?Math.min(1500,Math.max(baseArea,count*200)):baseArea;
-    var areaStep=type==='mid'?25:Math.max(1,maxArea-baseArea+1);
-    var maxWidth=type==='mid'?Math.min(2500,Math.max(1300,minWidth+300)):1300;
-    var maxHeight=type==='mid'?Math.min(650,minHeight+300):minHeight;
+    var maxArea=isMid?Math.min(1500,Math.max(baseArea,count*200)):baseArea;
+    var areaStep=isMid?25:Math.max(1,maxArea-baseArea+1);
+    var maxWidth=isMid?Math.min(2500,Math.max(1300,minWidth+300)):1300;
+    var maxHeight=isMid?Math.min(650,minHeight+300):minHeight;
     var best=null;
+    $('f-n').value=String(count);
     $('f-type').value=type;
     $('f-type').dispatchEvent(new Event('change',{bubbles:true}));
     $('f-n').value=String(count);
@@ -3409,7 +3429,7 @@
     $('f-area-manual').checked=true;
     $('f-volume').value=String(target);
     $('f-fb').value=String($('easy-tuning-mode').value==='manual'?Number($('easy-tuning').value):boxRecommendation.tuningHz);
-    var firstArea=type==='mid'?Math.ceil(baseArea/areaStep)*areaStep:baseArea;
+    var firstArea=isMid?Math.ceil(baseArea/areaStep)*areaStep:baseArea;
     for(var area=firstArea;area<=maxArea;area+=areaStep){
       $('f-area').value=String(area);
       for(var width=minWidth;width<=maxWidth;width+=50){
@@ -3418,17 +3438,17 @@
           $('f-h').value=String(height);
           read();
           S.targetNet=target;
-          var fit=depthForNet(target,type==='mid'?150:200);
+          var fit=depthForNet(target,isMid?150:200);
           if(!fit.reached||fit.actual==null){ continue; }
           var result=calc();
-          var invalid=result.warn.some(function(warning){
+          var invalid=type==='mid-center'?result.warn.length>0:result.warn.some(function(warning){
             return /ryms inte|kortare än|tar upp mer volym|Portslitsen|vikning|väldigt bred|förträngning/i.test(warning);
           });
-          if(invalid||(type==='mid'&&result.len<2*board+10)){ continue; }
-          var depth=S.D, depthRatioTarget=type==='mid'?0.85:1.35;
+          if(invalid||(isMid&&result.len<2*board+10)){ continue; }
+          var depth=S.D, depthRatioTarget=isMid?0.85:1.35;
           var ratioPenalty=Math.abs(Math.log((width/height)/1.6))*0.15+
             Math.abs(Math.log((depth/height)/depthRatioTarget))*0.2;
-          var areaPenalty=type==='mid'?(area-baseArea)/Math.max(1,maxArea-baseArea)*0.04:0;
+          var areaPenalty=isMid?(area-baseArea)/Math.max(1,maxArea-baseArea)*0.04:0;
           var score=width*height*depth*(1+ratioPenalty+areaPenalty);
           if(!best||score<best.score){
             best={width:width,height:height,depth:depth,net:result.net,portLength:result.len,portArea:area,score:score};
@@ -3466,20 +3486,22 @@
     return best;
   }
   function previewDimensions(model,count){
-    var type=$('easy-type').value, board=type==='mid'?19:25;
+    var type=$('easy-type').value, isMid=isMidFamily(type), board=isMid?19:25;
     var cut=model.cut||CUT[String(model.size)];
     function round50(value){ return Math.ceil(value/50)*50; }
     return {
       width:round50(Math.max(450,count*cut*1.35+2*board+50)),
       height:round50(Math.max(300,cut*1.35+2*board+50)),
-      depth:round50(Math.max(250,model.size*(type==='mid'?30:32)))
+      depth:round50(Math.max(250,model.size*(isMid?30:32)))
     };
   }
   function calculateEasyPrototype(){
     var error=$('easy-error'), result=$('easy-recommendation'), values=easyInputs(), model=values.model;
     error.hidden=true; error.textContent=''; result.hidden=true; lastEasyRecommendation=null;
     if(!validateEasyInputs(values)){
-      error.textContent='Välj en modell och ange antal mellan 1 och 4.';
+      error.textContent=$('easy-type').value==='mid-center'?
+        'Välj en middmodell och ange 2 eller 4 middar.':
+        'Välj en modell och ange antal mellan 1 och 4.';
       error.hidden=false; return;
     }
     if($('easy-calculate').disabled){
@@ -3492,6 +3514,14 @@
       error.hidden=false; return;
     }
     var boxRecommendation=easyBoxRecommendation(model);
+    if($('easy-type').value==='mid-center'&&values.tuning===null){
+      boxRecommendation={
+        netPerDriver:boxRecommendation.netPerDriver,
+        portAreaPerDriver:boxRecommendation.portAreaPerDriver,
+        tuningHz:Math.min(boxRecommendation.tuningHz,70),
+        estimated:boxRecommendation.estimated
+      };
+    }
     var target=values.count*boxRecommendation.netPerDriver;
     var plan=automaticDimensions(model,values.count,target,boxRecommendation);
     if(!plan){
@@ -3510,9 +3540,13 @@
       'Detta är en uppskattning, inte en verifierad lådrekommendation. Den bygger på tillgängliga butiks-/elementuppgifter och en volymschablon för storleken. Alla mått väljs automatiskt; för middlådor anpassas portarean för en byggbar port och balanserade mått. Kontrollera tillverkarens data, portutformning och luftfart innan sågning.':
       'Appen har valt alla yttermått automatiskt. Förslaget utgår från '+model.manufacturer+
       's publicerade basreflexrekommendation per element och 3D-kalkylatorns port-/volymmodell. Kontrollera faktisk portutformning och luftfart innan sågning.';
+    if($('easy-type').value==='mid-center'){
+      $('easy-result-note').textContent+=' Förslaget använder mittport mellan middarna; automatisk avstämning begränsas till högst 70 Hz för att få en byggbar port. Kontrollera portens väg i 3D-skissen och såglistan.';
+    }
     lastEasyRecommendation={
       model:model,count:values.count,width:plan.width,height:plan.height,depth:plan.depth,
-      tuning:tuning,portArea:portArea,net:plan.net,estimated:boxRecommendation.estimated
+      tuning:tuning,portArea:portArea,net:plan.net,estimated:boxRecommendation.estimated,
+      automaticTuning:values.tuning===null
     };
     result.hidden=false;
   }
@@ -3521,10 +3555,13 @@
     var error=$('easy-error');
     error.hidden=true; error.textContent='';
     if(!validateEasyInputs(values)||!model){
-      error.textContent='Välj en katalogmodell och ange antal mellan 1 och 4.';
+      error.textContent=type==='mid-center'?
+        'Välj en middmodell och ange 2 eller 4 middar.':
+        'Välj en katalogmodell och ange antal mellan 1 och 4.';
       error.hidden=false; return;
     }
-    if(model.boxType!==type||(type==='mid'?MIDSIZES:ALLSIZES).indexOf(model.size)<0){
+    if(model.boxType!==(isMidFamily(type)?'mid':type)||
+       (isMidFamily(type)?MIDSIZES:ALLSIZES).indexOf(model.size)<0){
       error.textContent='Modellen passar inte den valda lådtypen i 3D-kalkylatorn.';
       error.hidden=false; return;
     }
@@ -3535,6 +3572,7 @@
       if(!lastEasyRecommendation){ return; }
     }
     var recommendation=lastEasyRecommendation;
+    $('f-n').value=String(values.count);
     $('f-type').value=type;
     $('f-type').dispatchEvent(new Event('change',{bubbles:true}));
     $('f-n').value=String(values.count);
@@ -3577,6 +3615,11 @@
       $('easy-result-note').textContent=recommendation.estimated?
         'Skissen visar en grov uppskattning, inte en verifierad lådrekommendation. Kontrollera elementdata och konstruktion innan sågning.':
         'Skissen är uppdaterad med tillverkarens lådförslag och kalkylatorns automatiskt valda mått. Kontrollera portutformningen innan sågning.';
+      if(type==='mid-center'){
+        $('easy-result-note').textContent+=' Porten ligger mellan middarna; '+
+          (recommendation.automaticTuning?'automatisk avstämning begränsas till högst 70 Hz för att få en byggbar port. ':'')+
+          'Kontrollera dess väg i 3D-skissen och såglistan.';
+      }
     }
     var status=$('easy-model-status');
     status.appendChild(document.createTextNode(model.cut&&model.mountDepth?
@@ -3604,7 +3647,7 @@
     renderEasyBrandOptions();
     updateEasyCountOptions();
     updateEasyModelSelection();
-    $('easy-tuning').max=this.value==='mid'?'120':'80';
+    $('easy-tuning').max=isMidFamily(this.value)?'120':'80';
   });
   $('easy-apply-to-sketch').addEventListener('click',applyEasyPrototypeToSketch);
   $('easy-tuning-mode').addEventListener('change',function(){
@@ -3768,6 +3811,12 @@
   function updateCutListAccess(user){
     var hasAccess=!!user && isOwner(user.email);
     S.isOwner=hasAccess;
+    if(!hasAccess&&$('easy-type').value==='mid-center'){
+      $('easy-type').value='mid';
+      $('easy-type').dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    $('easy-type-mid-center').hidden=!hasAccess;
+    $('easy-type-mid-center').disabled=!hasAccess;
     $('f-type-mid-center').hidden=!hasAccess;
     $('f-type-mid-center').disabled=!hasAccess;
     $('mid-center-note').hidden=!hasAccess;

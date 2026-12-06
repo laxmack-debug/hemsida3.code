@@ -119,7 +119,9 @@
               <select id="easy-type">
                 <option value="reflex">Baslåda</option>
                 <option value="mid">Middlåda</option>
+                <option value="mid-center" id="easy-type-mid-center" hidden disabled>Middlåda med mittport (ägare)</option>
               </select>
+              <p class="fin-note" id="easy-mid-center-note" hidden>Mittportslådan kräver 2 eller 4 middar. Automatisk avstämning begränsas till högst 70 Hz för att få en byggbar port.</p>
             </div>
             <div class="fld">
               <label for="easy-brand">Välj märke</label>
@@ -458,6 +460,6 @@ if(FIREBASE_CONFIG){
   });
 }
 </script>
-<script src="script.js?v=owner-midbox-20261206-v2"></script>
+<script src="script.js?v=owner-midbox-20261206-v6"></script>
 </body>
 </html>
