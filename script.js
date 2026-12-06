@@ -221,6 +221,7 @@
   var DEF={
     bass:{W:750,H:350,D:450,t:25,n:2,size:12,cut:280,depth:130,area:300,areaManual:false,fb:31},
     mid:{W:500,H:300,D:300,t:19,n:2,size:6.5,cut:150,depth:65,area:100,areaManual:false,fb:70},
+    'mid-center':{W:500,H:300,D:300,t:19,n:2,size:6.5,cut:150,depth:65,area:100,areaManual:false,fb:70},
     horn:{W:950,H:500,D:600,t:25,n:2,size:12,cut:280,depth:130,area:300,areaManual:false,fb:31}
   };
   var mem={}, famNow='bass';
@@ -250,12 +251,14 @@
     if(!isFinite(v)){ v=def; }
     return Math.min(max,Math.max(min,v));
   }
+  function isMidType(type){ return type==='mid'||type==='mid-center'; }
+  function isMidFamily(family){ return family==='mid'||family==='mid-center'; }
   function recommendedPortArea(){
     var targetVolume=num('f-volume',1,5000,S.targetNet);
     var estimatedConeArea=Math.PI*Math.pow(S.size*2.54/2,2)*(2/3);
     var byVolume=targetVolume*3;
     var byDrivers=S.n*estimatedConeArea/3;
-    var referenceFb=S.type==='mid'?70:31;
+    var referenceFb=isMidType(S.type)?70:31;
     var tuningFactor=Math.sqrt(S.fb/referenceFb);
     var area=Math.max(byVolume,byDrivers)*tuningFactor;
     return Math.min(1500,Math.max(20,Math.round(area*10)/10));
@@ -286,6 +289,11 @@
     S.t=Math.min(S.t, Math.floor(Math.min(S.W,S.H,S.D)/4));
     S.fb=num('f-fb',15,150,31);
     S.n=Math.round(num('f-n',1,4,2)); S.size=parseFloat($('f-size').value);
+    if(S.type==='mid-center'&&(!S.isOwner||S.n%2!==0)){
+      S.type='mid';
+      $('f-type').value='mid';
+    }
+    $('mid-center-note').hidden=!S.isOwner;
     S.cut=num('f-cut',100,520,CUT[String(S.size)]); S.depth=num('f-depth',20,400,DEPTH[String(S.size)]);
     S.disp=dispLiters(S.cut,S.depth);
     S.areaManual=$('f-area-manual').checked;
@@ -330,7 +338,7 @@
   var CORNER_BRACE_WIDTH=45, CORNER_BRACE_DEPTH=55, CORNER_BRACE_COUNT=2;
 
   function calc(){
-    var t=S.t, r={warn:[]}, mid=S.type==='mid', horn=S.type==='horn', po=(S.type==='reflex'||S.type==='mid'||horn);
+    var t=S.t, r={warn:[]}, mid=isMidType(S.type), horn=S.type==='horn', po=(S.type==='reflex'||mid||horn);
     var under = mid;
     r.Wi=S.W-2*t; r.Hi=S.H-2*t; r.Di=S.D-2*t;
     r.gross=r.Wi*r.Hi*r.Di/1e6;
@@ -380,9 +388,53 @@
     if(po){
       var A=S.area*100;
       var portCount=under?S.n:1;
-      r.dividerVol=under?(portCount-1)*t*r.Hi*r.Di/1e6:0;
+      var centerSplit=under && S.type==='mid-center';
+      r.centerSplit=centerSplit;
+      r.dividerVol=under&&!centerSplit?(portCount-1)*t*r.Hi*r.Di/1e6:0;
       var availVol=r.gross-r.disp-r.dividerVol-r.cornerBraceVol;
-      if(under){
+      if(centerSplit){
+        var clearPortWidth=r.Wi/S.n-S.cut*1.12;
+        var maxPortWidth=Math.max(15,Math.min(r.Wi*0.3,clearPortWidth));
+        var centerSol=solvePort(A,S.fb,r.gross-r.disp);
+        var minPortWidth=A/Math.max(1,r.Hi-2*t);
+        r.portW=Math.max(15,Math.min(maxPortWidth,Math.max(minPortWidth,centerSol.ok?centerSol.L*0.8:maxPortWidth)));
+        r.sh=A/r.portW;
+        r.branchDepth=r.portW/2;
+        r.slot={
+          x0:-r.portW/2,x1:r.portW/2,
+          y0:S.H/2-r.sh/2,y1:S.H/2+r.sh/2
+        };
+        r.slots=[r.slot]; r.dividerX=[];
+        r.pvArea=A+t*r.portW;
+        yb=t;
+        if(clearPortWidth<15){
+          r.warn.push('Det finns inte tillräcklig bredd mellan middarna för mittporten. Gör lådan bredare eller minska elementens utskärning.');
+        }
+        if(r.sh>r.Hi-2*t){
+          r.warn.push('Mittporten lämnar mindre än en skivtjocklek ovanför och under öppningen. Minska portarean eller öka lådans höjd.');
+        }
+        if(centerSol.ok){
+          r.len=centerSol.L;
+          r.maxStraight=Math.max(0,r.Di-r.branchDepth);
+          r.straightLen=Math.min(r.len*0.6,r.maxStraight);
+          r.turnLen=Math.max(0,r.len-r.straightLen);
+          r.turnMax=Math.max(0,r.Wi/2-r.portW/2-t);
+          r.turnName='åt vänster och höger';
+          r.route='Mittport som delar sig åt vänster och höger';
+          if(r.straightLen-r.branchDepth<t*2){
+            r.warn.push('Mittportens raka del är för kort för skivorna runt sidokanalerna. Ändra portarea, avstämning eller lådans mått.');
+          }
+          if(r.turnLen<t*2){
+            r.warn.push('Sidokanalerna blir för korta för skivtjockleken. Ändra portarea, avstämning eller lådans mått.');
+          }
+          var straightBoards=2*r.portW*r.straightLen+
+            2*r.sh*Math.max(0,r.straightLen-r.branchDepth);
+          var branchBoards=4*r.turnLen*(r.sh+r.branchDepth);
+          r.net=availVol-(A*r.len+t*(straightBoards+branchBoards+A))/1e6;
+        } else {
+          r.tooShort=true; r.len=null; r.net=null;
+        }
+      } else if(under){
         var portGaps=(portCount-1)*t;
         r.sh=A/Math.max(1,r.Wi-portGaps); r.pvArea=r.Wi*(r.sh+t);
         r.slot={x0:-r.Wi/2,x1:r.Wi/2,y0:t,y1:t+r.sh};
@@ -404,20 +456,22 @@
         }
       }
       else { r.sw=A/r.Hi; r.pvArea=(r.sw+t)*r.Hi; }
-      var portVol=under?(r.gross-r.dividerVol)/portCount:r.gross-r.cornerBraceVol;
-      var sol=solvePort(under?A/portCount:A,S.fb,portVol);
-      if(sol.ok){
-        r.len=sol.L; r.net=availVol-r.pvArea*sol.L/1e6;
-        r.maxStraight=Math.max(0,r.Di-(under?r.sh:r.sw));
-        r.straightLen=Math.min(r.len,r.maxStraight);
-        r.turnLen=Math.max(0,r.len-r.straightLen);
-        r.turnMax=under?Math.max(0,r.Hi-r.sh-t):Math.max(0,r.Wi-r.sw-t);
-        r.turnName=under?'uppåt':(S.portSide==='left'?'åt höger':'åt vänster');
-        r.route=r.turnLen>5?'Viker '+r.turnName:'Rak port';
-      }
-      else {
-        r.tooShort=true;
-        r.len=null; r.net=null;
+      if(!centerSplit){
+        var portVol=under?(r.gross-r.dividerVol)/portCount:r.gross-r.cornerBraceVol;
+        var sol=solvePort(under?A/portCount:A,S.fb,portVol);
+        if(sol.ok){
+          r.len=sol.L; r.net=availVol-r.pvArea*sol.L/1e6;
+          r.maxStraight=Math.max(0,r.Di-(under?r.sh:r.sw));
+          r.straightLen=Math.min(r.len,r.maxStraight);
+          r.turnLen=Math.max(0,r.len-r.straightLen);
+          r.turnMax=under?Math.max(0,r.Hi-r.sh-t):Math.max(0,r.Wi-r.sw-t);
+          r.turnName=under?'uppåt':(S.portSide==='left'?'åt höger':'åt vänster');
+          r.route=r.turnLen>5?'Viker '+r.turnName:'Rak port';
+        }
+        else {
+          r.tooShort=true;
+          r.len=null; r.net=null;
+        }
       }
       if(!under){
         if(S.portSide==='left'){
@@ -432,9 +486,9 @@
       var gap=under?r.sh:r.sw;
       if(r.tooShort){ r.warn.push('Porten blir kortare än 5 mm. Prova att öka portarean eller sänka avstämningen/önskad nettovolym.'); }
       else if(r.net<=0){ r.warn.push('Porten tar upp mer volym än lådan har. Minska portarean, gör lådan större eller höj avstämningen.'); }
-      else if(r.turnLen>r.turnMax){ r.warn.push('Porten viker '+r.turnName+' och behöver ytterligare ca '+Math.round(r.turnLen)+' mm. Det finns bara ca '+Math.round(r.turnMax)+' mm för vikningen. Öka lådans '+(under?'höjd':'bredd')+' eller höj avstämningen.'); }
+      else if(r.turnLen>r.turnMax){ r.warn.push('Porten viker '+r.turnName+' och behöver ytterligare ca '+Math.round(r.turnLen)+' mm. Det finns bara ca '+Math.round(r.turnMax)+' mm för vikningen. Öka lådans '+(centerSplit?'bredd':(under?'höjd':'bredd'))+' eller höj avstämningen.'); }
       if(!under && r.sw>r.Wi*0.6){ r.warn.push('Portslitsen blir väldigt bred ('+Math.round(r.sw)+' mm). Minska portarean eller gör lådan högre.'); }
-      if(under && r.sh>r.Hi*0.4){ r.warn.push('Portslitsen under elementen blir hög ('+Math.round(r.sh)+' mm). Gör lådan bredare eller minska portarean.'); }
+      if(under && !centerSplit && r.sh>r.Hi*0.4){ r.warn.push('Portslitsen under elementen blir hög ('+Math.round(r.sh)+' mm). Gör lådan bredare eller minska portarean.'); }
     } else {
       r.net=r.gross-r.disp;
       if(r.net<=0){ r.warn.push('Volymen räcker inte för elementens förträngning.'); }
@@ -741,15 +795,15 @@
     $('owner-seam-controls').hidden=!S.isOwner;
     $('f-d-display').textContent=S.D+' mm';
     $('r-elem').textContent=Math.round(S.n*S.cut)+' av '+Math.round(R.fw)+' mm';
-    var po=(S.type==='reflex'||S.type==='mid'||S.type==='horn'), under=S.type==='mid', isHorn=S.type==='horn';
+    var under=isMidType(S.type), po=(S.type==='reflex'||under||S.type==='horn'), isHorn=S.type==='horn';
     $('w-slot').hidden=!po||!S.isOwner; $('w-len').hidden=!po||!S.isOwner; $('w-route').hidden=!po||!S.isOwner;
-    $('w-slot').querySelector('dt').textContent=under?'Port per midd, bredd × höjd':'Slitsport, bredd × höjd';
-    $('w-len').querySelector('dt').textContent=under?'Portlängd per port, uppskattad':'Portlängd, uppskattad';
-    $('w-route').querySelector('dt').textContent=under?'Portarnas väg':'Portens väg';
+    $('w-slot').querySelector('dt').textContent=R.centerSplit?'Portöppning mellan middarna':'Port per midd, bredd × höjd';
+    $('w-len').querySelector('dt').textContent=R.centerSplit?'Mittportens längd, uppskattad':(under?'Portlängd per port, uppskattad':'Portlängd, uppskattad');
+    $('w-route').querySelector('dt').textContent=R.centerSplit?'Mittportens väg':(under?'Portarnas väg':'Portens väg');
     $('grp-port').hidden=!po; $('grp-horn').hidden=!isHorn;
     $('w-throat').hidden=!isHorn; $('w-mouth').hidden=!isHorn; $('w-fc').hidden=!isHorn;
     if(po){
-      $('r-slot').textContent=isHorn?Math.round(R.Wi)+' × '+Math.round(R.portH)+' mm':(under?((R.slots&&R.slots.length>1)?R.slots.length+' st, '+Math.round(R.slots[0].x1-R.slots[0].x0)+' × '+Math.round(R.sh)+' mm vardera':Math.round(R.Wi)+' × '+Math.round(R.sh)+' mm'):Math.round(R.sw)+' × '+Math.round(R.Hi)+' mm');
+      $('r-slot').textContent=isHorn?Math.round(R.Wi)+' × '+Math.round(R.portH)+' mm':(R.centerSplit?Math.round(R.portW)+' × '+Math.round(R.sh)+' mm':(under?((R.slots&&R.slots.length>1)?R.slots.length+' st, '+Math.round(R.slots[0].x1-R.slots[0].x0)+' × '+Math.round(R.sh)+' mm vardera':Math.round(R.Wi)+' × '+Math.round(R.sh)+' mm'):Math.round(R.sw)+' × '+Math.round(R.Hi)+' mm'));
       $('r-len').textContent=(R.len!=null)?Math.round(R.len)+' mm':'–';
       $('r-route').textContent=(R.len!=null)?R.route+(R.turnLen>5?' ('+Math.round(R.straightLen)+' mm rakt + '+Math.round(R.turnLen)+' mm '+R.turnName+')':''):'–';
     }
@@ -777,7 +831,18 @@
     if(under && R.dividerX && R.dividerX.length){
       parts.push({label:'Avdelarvägg mellan middar',count:R.dividerX.length,width:Math.round(R.Hi),height:Math.round(R.Di)});
     }
-    if(po && R.len!=null){
+    if(po && R.len!=null && R.centerSplit){
+      var centerStraight=Math.max(5,Math.round(R.straightLen-t));
+      var centerSide=Math.max(5,Math.round(R.straightLen-R.branchDepth-t));
+      parts.push({label:'Mittport, topp och botten',count:2,width:Math.round(R.portW),height:centerStraight});
+      parts.push({label:'Mittport, sidor',count:2,width:Math.round(R.sh),height:centerSide});
+      parts.push({label:'Mittport, ändvägg',count:1,width:Math.round(R.portW),height:Math.round(R.sh)});
+      if(R.turnLen>5){
+        var centerTurnFits=R.turnLen<=R.turnMax;
+        parts.push({label:'Sidokanaler åt höger/vänster, topp och botten'+(centerTurnFits?'':' (ryms ej)'),count:4,width:Math.round(R.turnLen),height:Math.round(R.branchDepth)});
+        parts.push({label:'Sidokanaler åt höger/vänster, fram- och bakstycken'+(centerTurnFits?'':' (ryms ej)'),count:4,width:Math.round(R.turnLen),height:Math.round(R.sh)});
+      }
+    } else if(po && R.len!=null){
       var pl=Math.round(Math.max(5,R.straightLen-t));
       if(under){
         R.slots.forEach(function(slot,index){
@@ -803,6 +868,9 @@
     $('cut-body').innerHTML=parts.map(function(part){
       return '<tr><td>'+part.label+'</td><td>'+part.count+'</td><td>'+part.width+' × '+part.height+'</td></tr>';
     }).join('')+(isHorn?'<tr><td colspan="3" style="color:var(--muted);font-style:italic">Hornkanalernas vinklade väggar är inte med här - såga dem efter mun- och halsmåtten ovan.</td></tr>':'');
+    $('cut-parts-note').textContent=R.centerSplit
+      ?'Mittporten sitter mellan två middar och delar sig i sidokanaler åt vänster och höger. Såglistan visar beräknade skivor; kontrollera passning, skivtjocklek och portmått före sågning. Stag och dubbel baffel ingår inte.'
+      :'Front och bak täcker hela lådans utsida. Topp, botten och sidor läggs mellan dem. Middlådor får avdelarväggar mellan middarna och portväggarna delas upp per port. Portkanalens övriga sidor är lådans egna paneler; en vikning ger en extra portvägg. Baslådans två triangulära hörnstag sitter i de bakre hörnen, har 45 × 55 mm planmått och går mellan topp och botten; såga den diagonala kanten manuellt. Övriga stag och dubbel baffel är inte med.';
     if(S.isOwner){ renderCutPlan(parts,S.t,S.finish,{width:S.W,height:S.H,depth:S.D},S.terms.length); }
     else { $('cut-plan').textContent=''; }
     cv.setAttribute('aria-label','3D-modell av lådan, '+S.W+' gånger '+S.H+' gånger '+S.D+' millimeter'+((R.net!=null&&R.net>0)?', nettovolym ca '+fmt(R.net,0)+' liter':'')+'. Använd piltangenterna för att vrida och plus och minus för att zooma.');
@@ -880,7 +948,7 @@
     var css=getComputedStyle(cv.closest('#lada')||document.documentElement);
     var lineCol=css.getPropertyValue('--line').trim()||'#1F4E8C';
     var fin=S.finish, col=current();
-    var po=(S.type==='reflex'||S.type==='mid'||S.type==='horn'), under=S.type==='mid', isHornT=S.type==='horn';
+    var under=isMidType(S.type), po=(S.type==='reflex'||under||S.type==='horn'), isHornT=S.type==='horn';
     var LIGHT=norm([-0.35,0.75,0.55]);
     var zF=D/2;
 
@@ -1158,14 +1226,15 @@
       cap(backZ,[0,0,-1]);
     }
     /* Porten: öppning i fronten och en riktig kanal bakåt */
-    function drawSlot(x0,x1,y0,y1,zE){
+    function drawSlot(x0,x1,y0,y1,zE,sideOpenDepth){
       var op=[[x0,y0,zF],[x1,y0,zF],[x1,y1,zF],[x0,y1,zF]].map(P), xm=(x0+x1)/2, ym=(y0+y1)/2;
+      var sideEnd=zE+(sideOpenDepth||0);
       ctx.save(); poly(op); ctx.clip();
       ctx.fillStyle='#51402F'; ctx.fillRect(0,0,cw,ch);
       poly([[x0,y0,zE],[x1,y0,zE],[x1,y1,zE],[x0,y1,zE]].map(P)); ctx.fillStyle='#604A34'; ctx.fill();
       var walls=[
-        {n:[1,0,0], q:[[x0,y0,zF],[x0,y0,zE],[x0,y1,zE],[x0,y1,zF]], a:[x0,ym,zF], b:[x0,ym,zE], c:'#76583A'},
-        {n:[-1,0,0], q:[[x1,y0,zF],[x1,y0,zE],[x1,y1,zE],[x1,y1,zF]], a:[x1,ym,zF], b:[x1,ym,zE], c:'#6B4F34'},
+        {n:[1,0,0], q:[[x0,y0,zF],[x0,y0,sideEnd],[x0,y1,sideEnd],[x0,y1,zF]], a:[x0,ym,zF], b:[x0,ym,sideEnd], c:'#76583A'},
+        {n:[-1,0,0], q:[[x1,y0,zF],[x1,y0,sideEnd],[x1,y1,sideEnd],[x1,y1,zF]], a:[x1,ym,zF], b:[x1,ym,sideEnd], c:'#6B4F34'},
         {n:[0,1,0], q:[[x0,y0,zF],[x0,y0,zE],[x1,y0,zE],[x1,y0,zF]], a:[xm,y0,zF], b:[xm,y0,zE], c:'#805F3E'},
         {n:[0,-1,0], q:[[x0,y1,zF],[x0,y1,zE],[x1,y1,zE],[x1,y1,zF]], a:[xm,y1,zF], b:[xm,y1,zE], c:'#674A2F'}
       ];
@@ -1180,7 +1249,7 @@
     var zE=(po && R.len!=null)?zF-R.straightLen:zF-Math.min(30,D*0.25);
     function paintFront(alpha){
       ctx.save(); ctx.globalAlpha=alpha;
-      if(po){ (R.slots||[R.slot]).forEach(function(s){ drawSlot(s.x0,s.x1,s.y0,s.y1,zE); }); }
+      if(po){ (R.slots||[R.slot]).forEach(function(s){ drawSlot(s.x0,s.x1,s.y0,s.y1,zE,R.centerSplit?R.branchDepth:0); }); }
       if(!isHornT && S.showDrivers){
         for(var i=0;i<R.xs.length;i++){ drawDriver(R.xs[i],R.yc,S.cut/2); }
       }
@@ -1298,6 +1367,20 @@
     function paintDuct(emphasize){
       if(!po){ return; }
       var x0=R.slot.x0, x1=R.slot.x1, y0=R.slot.y0, y1=R.slot.y1, pq;
+      if(R.centerSplit){
+        if(R.len!=null && R.turnLen>5){
+          var branchDepth=Math.min(R.branchDepth,zF-zE);
+          var branchLength=Math.min(R.turnLen,R.turnMax);
+          var branchZ0=zE, branchZ1=zE+branchDepth;
+          [-1,1].forEach(function(side){
+            var bx0=side<0?x0-branchLength:x1;
+            var bx1=side<0?x0:x1+branchLength;
+            var branchFaces=box(bx0,bx1,y0,y1,branchZ0,branchZ1);
+            paintVisibleBox([branchFaces[0],branchFaces[1],branchFaces[4],branchFaces[5]],true,emphasize);
+          });
+        }
+        return;
+      }
       if(R.len!=null && zE<zF){
         if(isHornT){ pq=box(x0,x1,y0-t,y0,zF,zE); }
         else if(under){
@@ -1552,8 +1635,8 @@
     });
   }
   function fillThickness(fam,requested){
-    var values=fam==='mid'?[12,16,19]:[19,22,25];
-    var fallback=fam==='mid'?19:25;
+    var values=isMidFamily(fam)?[12,16,19]:[19,22,25];
+    var fallback=isMidFamily(fam)?19:25;
     var selected=values.indexOf(Number(requested))>=0?Number(requested):fallback;
     var select=$('f-t'); select.textContent='';
     values.forEach(function(value){
@@ -1564,7 +1647,7 @@
     });
   }
   function setVals(fam,v){
-    var list=fam==='mid'?MIDSIZES:ALLSIZES, size=list.indexOf(v.size)>=0?v.size:list[0];
+    var list=isMidFamily(fam)?MIDSIZES:ALLSIZES, size=list.indexOf(v.size)>=0?v.size:list[0];
     fillSizes(list,size);
     $('f-w').value=v.W; $('f-h').value=v.H; fillThickness(fam,v.t); $('f-n').value=v.n;
     $('f-cut').value=size===v.size?v.cut:CUT[String(size)]; $('f-depth').value=size===v.size?v.depth:DEPTH[String(size)];
@@ -3544,9 +3627,19 @@
   updateEasyCountOptions();
   updateEasyModelSelection();
 
-  ['f-w','f-h','f-volume','f-t','f-n','f-cut','f-depth','f-area','f-area-manual','f-fb','f-horn-len'].forEach(function(id){
+  ['f-w','f-h','f-volume','f-t','f-cut','f-depth','f-area','f-area-manual','f-fb','f-horn-len'].forEach(function(id){
     $(id).addEventListener('input',update); $(id).addEventListener('change',update);
   });
+  function updateMidCount(){
+    if($('f-type').value==='mid-center'&&Math.round(num('f-n',1,4,2))%2!==0){
+      $('f-type').value='mid';
+      $('f-type').dispatchEvent(new Event('change',{bubbles:true}));
+    } else {
+      update();
+    }
+  }
+  $('f-n').addEventListener('input',updateMidCount);
+  $('f-n').addEventListener('change',updateMidCount);
   ['f-hide-top','f-hide-bottom','f-hide-left','f-hide-right','f-hide-back'].forEach(function(id){
     $(id).addEventListener('change',function(){ read(); invalidate(); });
   });
@@ -3557,7 +3650,7 @@
   $('f-type').addEventListener('change',function(){
     read();
     var type=$('f-type').value;
-    var nf=type==='mid'?'mid':(type==='horn'?'horn':'bass');
+    var nf=isMidType(type)?type:(type==='horn'?'horn':'bass');
     if(nf!==famNow){
       mem[famNow]=grab();
       setVals(nf,mem[nf]||DEF[nf]);
@@ -3573,10 +3666,10 @@
   $('lab-send').addEventListener('click',function(){
     read(); R=calc();
     var col=current(), yta=S.finish==='matta'?'Matta, '+col.name.toLowerCase():'Olackad (MDF)';
-    var TYPLBL={reflex:'baslåda',mid:'middlåda',horn:'hornlåda (raka horn per element)',closed:'sluten'};
+    var TYPLBL={reflex:'baslåda',mid:'middlåda', 'mid-center':'middlåda med mittport',horn:'hornlåda (raka horn per element)',closed:'sluten'};
     var s='Låda: '+TYPLBL[S.type]+', '+S.W+' × '+S.H+' × '+S.D+' mm (utsida), skiva '+S.t+' mm.\n'+
       'Element: '+S.n+' × '+sizeName(S.size)+' tum, utskärning '+S.cut+' mm.\n';
-    if(S.type==='reflex'||S.type==='mid'){
+    if(S.type==='reflex'||isMidType(S.type)){
       s+='Nettovolym ca '+((R.net!=null&&R.net>0)?fmt(R.net,0):'?')+' L, avstämning '+S.fb+' Hz, portarea '+S.area+' cm², portlängd ca '+(R.len!=null?Math.round(R.len):'?')+' mm ('+(R.route||'kan inte beräknas')+').\n';
     } else if(S.type==='horn'){
       s+='Halslängd '+Math.round(R.hornLenUsed)+' mm, halsarea '+fmt(R.throatPer,0)+' cm², munarea '+fmt(R.mouthPer,0)+' cm² per element, uppnådd cutoff ca '+(R.hornFc!=null?Math.round(R.hornFc):'?')+' Hz.\n';
@@ -3589,7 +3682,7 @@
     s+='.';
     var have=document.getElementById('have');
     have.value=(have.value?have.value+'\n\n':'')+s;
-    var what=document.getElementById('what'); if(what){ what.value=S.type==='mid'?'Middlådor':'Baslådor'; }
+    var what=document.getElementById('what'); if(what){ what.value=isMidType(S.type)?'Middlådor':'Baslådor'; }
     window.navigateToPage('kontakt');
     document.getElementById('have').focus({preventScroll:true});
   });
@@ -3652,7 +3745,7 @@
   });
 
   /* Såglistan visas bara för teamets mejladresser efter inloggning. */
-  var ownerEmails=['vxoaudioserviceuf@gmail.com','da.dzanic09@gmail.com','vide@gmail.com'];
+  var ownerEmails=['vxoaudioserviceuf@gmail.com','da.dzanic09@gmail.com'];
   var authBtn=document.getElementById('auth-open');
   var authError=document.getElementById('cut-pin-err');
   var authStatus=document.getElementById('cut-auth-status');
@@ -3675,6 +3768,15 @@
   function updateCutListAccess(user){
     var hasAccess=!!user && isOwner(user.email);
     S.isOwner=hasAccess;
+    $('f-type-mid-center').hidden=!hasAccess;
+    $('f-type-mid-center').disabled=!hasAccess;
+    $('mid-center-note').hidden=!hasAccess;
+    if(!hasAccess){
+      if($('f-type').value==='mid-center'){
+        $('f-type').value='mid';
+        $('f-type').dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    }
     S.showPanelSeams=hasAccess;
     $('f-show-seams').checked=hasAccess;
     $('easy-prototype').hidden=false;

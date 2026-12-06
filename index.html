@@ -243,7 +243,7 @@
                 <summary>Rita ut delarna på skivor, 1220 × 2440 mm</summary>
                 <div id="cut-plan" aria-live="polite"></div>
               </details>
-              <p>Front och bak täcker hela lådans utsida. Topp, botten och sidor läggs mellan dem. Middlådor får avdelarväggar mellan middarna och portväggarna delas upp per port. Portkanalens övriga sidor är lådans egna paneler; en vikning ger en extra portvägg. Baslådans två triangulära hörnstag sitter i de bakre hörnen, har 45 × 55 mm planmått och går mellan topp och botten; såga den diagonala kanten manuellt. Övriga stag och dubbel baffel är inte med.</p>
+              <p id="cut-parts-note">Front och bak täcker hela lådans utsida. Topp, botten och sidor läggs mellan dem. Middlådor får avdelarväggar mellan middarna och portväggarna delas upp per port. Portkanalens övriga sidor är lådans egna paneler; en vikning ger en extra portvägg. Baslådans två triangulära hörnstag sitter i de bakre hörnen, har 45 × 55 mm planmått och går mellan topp och botten; såga den diagonala kanten manuellt. Övriga stag och dubbel baffel är inte med.</p>
             </div>
           </details>
           <p class="note">Nettovolym och portlängd är uppskattningar med standardformler. Kontrollera dem med mätning innan du sågar.</p>
@@ -257,7 +257,9 @@
               <select id="f-type">
                 <option value="reflex">Baslåda</option>
                 <option value="mid">Middlåda</option>
+                <option value="mid-center" id="f-type-mid-center" hidden disabled>Middlåda med mittport (ägare)</option>
               </select>
+              <p class="fin-note" id="mid-center-note" hidden>Mittportslådan kräver 2 eller 4 middar. Välj den separat från den vanliga middlådan.</p>
             </div>
           </fieldset>
 
@@ -456,6 +458,6 @@ if(FIREBASE_CONFIG){
   });
 }
 </script>
-<script src="script.js?v=terminals-zero-20261206"></script>
+<script src="script.js?v=owner-midbox-20261206"></script>
 </body>
 </html>
