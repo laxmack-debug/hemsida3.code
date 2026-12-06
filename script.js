@@ -3647,7 +3647,7 @@
   });
 
   /* Såglistan visas bara för teamets mejladresser efter inloggning. */
-  var ownerEmails=['vxoaudioserviceuf@gmail.com','da.dzanic09@gmail.com'];
+  var ownerEmails=['vxoaudioserviceuf@gmail.com','da.dzanic09@gmail.com','vide@gmail.com'];
   var authBtn=document.getElementById('auth-open');
   var authError=document.getElementById('cut-pin-err');
   var authStatus=document.getElementById('cut-auth-status');
