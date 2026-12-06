@@ -307,7 +307,6 @@
         y:num2(el.querySelector('.term-y').value,0,1)*10
       };
     });
-    if(!S.terms.length){ S.terms=[{face:'back',x:50,y:50}]; }
   }
   function num2(v,min,def){
     var n=parseFloat(String(v).replace(',','.'));
@@ -3585,7 +3584,9 @@
       s+='Nettovolym ca '+((R.net!=null&&R.net>0)?fmt(R.net,0):'?')+' L.\n';
     }
     s+='Yta: '+yta+'.';
-    s+='\nTerminaler ('+S.terms.length+' st): '+S.terms.map(function(t){ return FACE_LABELS[t.face]+' ('+(t.x/10).toFixed(1)+'×'+(t.y/10).toFixed(1)+' cm)'; }).join(', ')+'.';
+    s+='\nTerminaler ('+S.terms.length+' st)';
+    if(S.terms.length){ s+=': '+S.terms.map(function(t){ return FACE_LABELS[t.face]+' ('+(t.x/10).toFixed(1)+'×'+(t.y/10).toFixed(1)+' cm)'; }).join(', '); }
+    s+='.';
     var have=document.getElementById('have');
     have.value=(have.value?have.value+'\n\n':'')+s;
     var what=document.getElementById('what'); if(what){ what.value=S.type==='mid'?'Middlådor':'Baslådor'; }
