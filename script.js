@@ -221,7 +221,7 @@
   var DEF={
     bass:{W:750,H:350,D:450,t:25,n:2,size:12,cut:280,depth:130,area:300,areaManual:false,fb:31},
     mid:{W:500,H:300,D:300,t:19,n:2,size:6.5,cut:150,depth:65,area:100,areaManual:false,fb:70},
-    'mid-center':{W:500,H:300,D:300,t:19,n:2,size:6.5,cut:150,depth:65,area:100,areaManual:false,fb:70},
+    'mid-center':{W:900,H:450,D:274,t:19,n:4,size:6.5,cut:150,depth:65,area:100,areaManual:true,fb:40},
     horn:{W:950,H:500,D:600,t:25,n:2,size:12,cut:280,depth:130,area:300,areaManual:false,fb:31}
   };
   var mem={}, famNow='bass';
