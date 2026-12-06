@@ -2130,6 +2130,10 @@
       verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',sourceIsCategory:true
     },
     {
+      label:'Deaf Bonce M67AC PRO',size:6.5,boxType:'mid',
+      verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',sourceIsCategory:true
+    },
+    {
       label:'GAS Audio Power MAD PM1-64',size:6.5,boxType:'mid',
       verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',sourceIsCategory:true
     },
