@@ -3735,11 +3735,13 @@
       var easyCount=Number($('easy-count').value);
       var easyTypeLabel=isMidFamily($('easy-type').value)?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
       var tuningMode=$('easy-tuning-mode').value;
-      s+='Enkelt läge: valt element: '+easyModel.label+', antal: '+easyCount+' '+easyTypeLabel+', avstämning: '+
-        (tuningMode==='manual'?$('easy-tuning').value+' Hz (manuellt valt)':'automatisk rekommendation')+'.\n';
+      s+='Valt element i enkelt läge:\n';
+      s+='Märke/modell: '+easyModel.label+'\n';
+      s+='Antal: '+easyCount+' '+easyTypeLabel+'\n';
+      s+='Avstämning: '+(tuningMode==='manual'?$('easy-tuning').value+' Hz (manuellt valt)':'automatisk rekommendation')+'\n';
     }
     s+='Låda: '+TYPLBL[S.type]+', '+S.W+' × '+S.H+' × '+S.D+' mm (utsida), skiva '+S.t+' mm.\n'+
-      'Element: '+S.n+' × '+sizeName(S.size)+' tum, utskärning '+S.cut+' mm.\n';
+      'Element/modell: '+(easyModel?easyModel.label:'Inte valt i enkelt läge')+' — '+S.n+' × '+sizeName(S.size)+' tum, utskärning '+S.cut+' mm, monteringsdjup '+(easyModel&&easyModel.mountDepth?easyModel.mountDepth:DEPTH[String(S.size)])+' mm.\n';
     if(S.type==='reflex'||isMidType(S.type)){
       s+='Nettovolym ca '+((R.net!=null&&R.net>0)?fmt(R.net,0):'?')+' L, avstämning '+S.fb+' Hz, portarea '+S.area+' cm², portlängd ca '+(R.len!=null?Math.round(R.len):'?')+' mm ('+(R.route||'kan inte beräknas')+').\n';
     } else if(S.type==='horn'){
