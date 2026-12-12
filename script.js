@@ -171,7 +171,7 @@
       haveText=haveText.replace(/(^|\n)Element:\s*([^,\n]+)(,?)/, '$1Element/modell: '+easyModel+' — $2$3');
     }
     var haveWithSelection=easySelection?(easySelection+'\n'+haveText):(haveText);
-    var subject='Förfrågan: '+what;
+    var subject='Offertförfrågan: '+what+(easyModel?' – '+easyModel:'')+' – '+name;
     var body='Hej!\n\nJag vill ha hjälp med: '+what+'\n\nDet här har jag idag:\n'+haveWithSelection+'\n\nNamn: '+name+'\nKontakt: '+contact+'\n';
     var submitBtn=form.querySelector('button[type=submit]');
 
@@ -183,6 +183,7 @@
         body:JSON.stringify({
           access_key: WEB3FORMS_KEY,
           subject: subject,
+          botcheck: false,
           from_name: name,
           name: name,
           contact: contact,
