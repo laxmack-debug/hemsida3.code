@@ -145,15 +145,26 @@
     }
     var easyModel=document.getElementById('easy-model').value;
     var easySelection='';
+    var easyCount='';
+    var easyTypeLabel='';
+    var tuningText='';
     if(easyModel && have.indexOf(easyModel)<0){
       var easyType=document.getElementById('easy-type').value;
-      var easyCount=Number(document.getElementById('easy-count').value);
-      var easyTypeLabel=isMidFamily(easyType)?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
+      easyCount=Number(document.getElementById('easy-count').value);
+      easyTypeLabel=(easyType==='mid'||easyType==='mid-center')?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
       var tuningMode=document.getElementById('easy-tuning-mode').value;
-      var tuningText=tuningMode==='manual'?
+      tuningText=tuningMode==='manual'?
         document.getElementById('easy-tuning').value+' Hz (manuellt valt)':
         'automatisk rekommendation';
-      easySelection='Element valt i enkelt läge:\nElement: '+easyModel+'\nAntal: '+easyCount+' '+easyTypeLabel+'\nAvstämning: '+tuningText+'\n';
+      easySelection='Valt element i enkelt läge:\nMärke/modell: '+easyModel+'\nAntal: '+easyCount+' '+easyTypeLabel+'\nAvstämning: '+tuningText+'\n';
+    } else if(easyModel){
+      var easyType=document.getElementById('easy-type').value;
+      easyCount=Number(document.getElementById('easy-count').value);
+      easyTypeLabel=(easyType==='mid'||easyType==='mid-center')?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
+      var tuningMode=document.getElementById('easy-tuning-mode').value;
+      tuningText=tuningMode==='manual'?
+        document.getElementById('easy-tuning').value+' Hz (manuellt valt)':
+        'automatisk rekommendation';
     }
     var haveText=have||'(inget angivet)';
     if(easyModel){
@@ -178,6 +189,8 @@
           what: what,
           have: haveWithSelection,
           selected_element: easyModel||'(inte valt i enkelt läge)',
+          selected_element_count: easyCount?String(easyCount)+' '+easyTypeLabel:'(inte valt)',
+          selected_element_tuning: tuningText||'(inte valt)',
           replyto: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) ? contact : undefined,
           message: body
         })
