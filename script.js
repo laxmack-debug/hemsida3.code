@@ -2482,6 +2482,11 @@
       sourceIsCategory:true,specs:{rms:80}
     },
     {
+      label:'Ragnarök TY-80',size:6.5,boxType:'mid',
+      verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',
+      sourceIsCategory:true,specs:{rms:80}
+    },
+    {
       label:'Ragnarök L-160',size:6.5,boxType:'mid',
       verified:false,store:'MekarBilar',storeUrl:'https://mekarbilar.se/collections/midbasar-mellanregister',
       sourceIsCategory:true,specs:{rms:250}
@@ -3710,7 +3715,16 @@
     read(); R=calc();
     var col=current(), yta=S.finish==='matta'?'Matta, '+col.name.toLowerCase():'Olackad (MDF)';
     var TYPLBL={reflex:'baslåda',mid:'middlåda', 'mid-center':'middlåda med mittport',horn:'hornlåda (raka horn per element)',closed:'sluten'};
-    var s='Låda: '+TYPLBL[S.type]+', '+S.W+' × '+S.H+' × '+S.D+' mm (utsida), skiva '+S.t+' mm.\n'+
+    var easyModel=selectedEasyModel();
+    var s='';
+    if(easyModel){
+      var easyCount=Number($('easy-count').value);
+      var easyTypeLabel=isMidFamily($('easy-type').value)?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
+      var tuningMode=$('easy-tuning-mode').value;
+      s+='Enkelt läge: valt element: '+easyModel.label+', antal: '+easyCount+' '+easyTypeLabel+', avstämning: '+
+        (tuningMode==='manual'?$('easy-tuning').value+' Hz (manuellt valt)':'automatisk rekommendation')+'.\n';
+    }
+    s+='Låda: '+TYPLBL[S.type]+', '+S.W+' × '+S.H+' × '+S.D+' mm (utsida), skiva '+S.t+' mm.\n'+
       'Element: '+S.n+' × '+sizeName(S.size)+' tum, utskärning '+S.cut+' mm.\n';
     if(S.type==='reflex'||isMidType(S.type)){
       s+='Nettovolym ca '+((R.net!=null&&R.net>0)?fmt(R.net,0):'?')+' L, avstämning '+S.fb+' Hz, portarea '+S.area+' cm², portlängd ca '+(R.len!=null?Math.round(R.len):'?')+' mm ('+(R.route||'kan inte beräknas')+').\n';
