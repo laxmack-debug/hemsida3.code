@@ -143,8 +143,21 @@
       document.getElementById('mailtext').hidden=true; document.getElementById('copy').hidden=true;
       return;
     }
+    var easyModel=document.getElementById('easy-model').value;
+    var easySelection='';
+    if(easyModel && have.indexOf(easyModel)<0){
+      var easyType=document.getElementById('easy-type').value;
+      var easyCount=Number(document.getElementById('easy-count').value);
+      var easyTypeLabel=isMidFamily(easyType)?(easyCount===1?'midd':'middar'):(easyCount===1?'bas':'basar');
+      var tuningMode=document.getElementById('easy-tuning-mode').value;
+      var tuningText=tuningMode==='manual'?
+        document.getElementById('easy-tuning').value+' Hz (manuellt valt)':
+        'automatisk rekommendation';
+      easySelection='Element valt i enkelt läge:\nElement: '+easyModel+'\nAntal: '+easyCount+' '+easyTypeLabel+'\nAvstämning: '+tuningText+'\n';
+    }
+    var haveWithSelection=easySelection?(easySelection+'\n'+(have||'(inget annat angivet)')):(have||'(inget angivet)');
     var subject='Förfrågan: '+what;
-    var body='Hej!\n\nJag vill ha hjälp med: '+what+'\n\nDet här har jag idag:\n'+(have||'(inget angivet)')+'\n\nNamn: '+name+'\nKontakt: '+contact+'\n';
+    var body='Hej!\n\nJag vill ha hjälp med: '+what+'\n\nDet här har jag idag:\n'+haveWithSelection+'\n\nNamn: '+name+'\nKontakt: '+contact+'\n';
     var submitBtn=form.querySelector('button[type=submit]');
 
     if(WEB3FORMS_KEY){
@@ -159,7 +172,8 @@
           name: name,
           contact: contact,
           what: what,
-          have: have||'(inget angivet)',
+          have: haveWithSelection,
+          selected_element: easyModel||'(inte valt i enkelt läge)',
           replyto: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) ? contact : undefined,
           message: body
         })
