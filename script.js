@@ -155,7 +155,11 @@
         'automatisk rekommendation';
       easySelection='Element valt i enkelt läge:\nElement: '+easyModel+'\nAntal: '+easyCount+' '+easyTypeLabel+'\nAvstämning: '+tuningText+'\n';
     }
-    var haveWithSelection=easySelection?(easySelection+'\n'+(have||'(inget annat angivet)')):(have||'(inget angivet)');
+    var haveText=have||'(inget angivet)';
+    if(easyModel){
+      haveText=haveText.replace(/(^|\n)Element:\s*([^,\n]+)(,?)/, '$1Element/modell: '+easyModel+' — $2$3');
+    }
+    var haveWithSelection=easySelection?(easySelection+'\n'+haveText):(haveText);
     var subject='Förfrågan: '+what;
     var body='Hej!\n\nJag vill ha hjälp med: '+what+'\n\nDet här har jag idag:\n'+haveWithSelection+'\n\nNamn: '+name+'\nKontakt: '+contact+'\n';
     var submitBtn=form.querySelector('button[type=submit]');
