@@ -3368,11 +3368,6 @@
     if(specs.fs){ tuning=Math.max(isMid?80:28,Math.min(isMid?120:40,specs.fs*(isMid?1.15:0.8))); }
     return {netPerDriver:volume,portAreaPerDriver:area,tuningHz:tuning,estimated:true};
   }
-  function appendEasySource(status,label,url){
-    var link=document.createElement('a');
-    link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.textContent=label;
-    status.appendChild(link);
-  }
   function updateEasyModelSelection(){
     var model=selectedEasyModel(), status=$('easy-model-status'), apply=$('easy-apply-to-sketch');
     status.textContent='';
@@ -3392,18 +3387,13 @@
     var type=$('easy-type').value, catalogType=isMidFamily(type)?'mid':type;
     var compatible=(isMidFamily(type)?MIDSIZES:ALLSIZES).indexOf(model.size)>=0&&
       model.boxType===catalogType;
-    status.appendChild(document.createTextNode(model.label+' · '+model.store+' · '));
+    status.appendChild(document.createTextNode(model.label+' · '));
     if(model.verified&&model.recommendation){
       status.appendChild(document.createTextNode('Tillverkarens lådförslag finns. '));
     } else {
       status.appendChild(document.createTextNode(model.specs&&model.specs.fs&&model.specs.qts&&model.specs.vas?
         'Uppskattning baserad på publicerade elementdata. ':
         'Grov uppskattning utifrån elementstorlek; fullständiga elementdata saknas. '));
-    }
-    if(model.storeUrl){ appendEasySource(status,model.sourceIsCategory?'Butikens kategori':'Produktsida',model.storeUrl); }
-    if(model.specUrl){
-      status.appendChild(document.createTextNode(' · '));
-      appendEasySource(status,'Tillverkarspecifikation',model.specUrl);
     }
     if(model.specs){
       var details=[];
